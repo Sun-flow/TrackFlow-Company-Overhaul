@@ -1,7 +1,7 @@
 # Search methods: research and timing
 
 Milestone 2's guidelines ask for search methods to be researched before search is built, and tested
-rather than assumed (`docs/milestones/milestone-2/guidelines.md`). This note does both for plan WP2:
+rather than assumed (`docs/milestones/milestone-2/guidelines.md`). This note does both:
 it compares four ways to find a record, counts what each costs, and times them on seeded mock data.
 The briefing's three search functions are built as the briefing specifies them; the recommendation is
 for code written after them.
@@ -157,49 +157,15 @@ What the numbers show, against the claims above:
 - **Binary search found the other warehouse's product.** A SKU stocked in both warehouses is two
   products side by side in a list sorted by SKU, and binary search landed on either, where the linear
   searches and the `Map` gave the first listed. The run compares the methods' answers by SKU for this
-  reason. It is Q9's "any matching index" in practice, and the case for improvement I2.
+  reason. It is the briefing's "any matching index" in practice, and the case for a search that returns the first.
 
-## Proposals for mae
+## What came of it
 
-Neither is built. Each waits for mae's yes, and `docs/open-questions.md` points here.
-
-- **P1. One `indexBy`.** `src/utils/views.ts` has a private `indexByKey` that does what `indexBy` now
-  does, first listed kept included. The views could import `indexBy` instead, so the rule lives in
-  one place (mae's one-source-of-truth preference). No behaviour changes and the views' tests stay as
-  they are; it edits WP1's file, so it was left out of WP2.
-- **P2. `isSortedBy(items, keyOf)`.** Binary search trusts that its list is sorted and gives a wrong
-  `-1` when it is not. A helper that checks the order (`n - 1` comparisons) would let a caller, or the
-  test page, check it once before many searches. Added beside the briefing's function, which keeps
-  its signature.
-
-Improvements I2 (always the first matching index, and weight ranges) and I3 (a SKU's product in every
-warehouse) are already tracked in the plan, WP8b; the timing run's last finding is the case for I2.
-
-## Reference (for the package README, WP6)
-
-`src/utils/search.ts`:
-
-| Function | Returns | Empty list |
-|---|---|---|
-| `linearSearch(items, passes)` | the first item for which `passes` is true, or `null` | `null` |
-| `binarySearchBy(sortedItems, target, keyOf)` | an index whose key equals `target` in a list sorted by `keyOf`, ascending, or `-1`; keys are numbers or text | `-1` |
-| `indexBy(items, keyOf)` | a `Map` from each key to its item, the first listed kept | an empty `Map` |
-| `findProductBySKU(products, sku)` | the first product whose SKU matches, case ignored, or `null` (Q10) | `null` |
-| `findShipmentById(shipments, id)` | the shipment whose id matches exactly, or `null` (Q7) | `null` |
-| `binarySearchProductByWeight(sortedProducts, targetWeight)` | an index of a product of that weight, or `-1` (Q9) | `-1` |
-
-Example: `findProductBySKU(sampleProducts, "laptop-dell-15")` gives the briefing's Dell laptop, and
-`binarySearchProductByWeight(samplesSortedByWeight, 0.8)` gives 1, the shoes, between the perfume
-(0.3 kg) and the laptop (2.3 kg).
-
-`src/data/mock.ts` (MOCK data, plan X2):
-
-| Function | Returns |
-|---|---|
-| `createSeededRandom(seed)` | a function giving a repeatable stream of numbers from 0 up to 1 |
-| `createMockData({ seed, itemCount, shipmentCount })` | MOCK stored records (`items`, `stockRecords`, `shipmentRecords`), the briefing's `warehouses` and `carrierRecords`, and the `products` and `shipments` built from them by `views.ts`. The same options always give the same data. |
-
-`pnpm time:search` runs the timing run above.
+mae approved both proposals this research made, and both are built: `isSortedBy`, to check a list's
+order once before many binary searches, and one shared `indexBy`, which the views now use too. A
+binary search that always returns the first matching index is parked in `docs/FUTURE_WORK.md`. The
+functions themselves are in the package README's API reference; `pnpm time:search` repeats the timing
+run above, and the test page runs it in a browser.
 
 ## Sources
 
