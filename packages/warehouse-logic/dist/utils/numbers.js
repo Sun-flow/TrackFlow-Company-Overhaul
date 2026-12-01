@@ -1,6 +1,6 @@
 // Number helpers shared by the transformations and the validations. They sit in their own file so
 // that validations.ts can use the rounder without importing transformations.ts, which imports
-// validations.ts (the same reason normalizeSku sits in search.ts, P1). transformations.ts re-exports
+// validations.ts (the same reason normalizeSku sits in search.ts). transformations.ts re-exports
 // both, so code that imports them from there is unchanged.
 /** A double holds 15 decimal digits reliably. What follows them is noise from binary arithmetic. */
 const reliableDigits = 15;
@@ -15,7 +15,7 @@ export function removeFloatingPointNoise(value) {
     return Number(value.toPrecision(reliableDigits));
 }
 /**
- * The value rounded half up to 2 decimals, by its decimal value and not its binary one (Q5, Q21).
+ * The value rounded half up to 2 decimals, by its decimal value and not its binary one.
  * 35.55 * 1.3 is 46.215 by hand, but JavaScript holds 46.214999999999996 and `toFixed(2)` gives 46.21.
  * So the value is first read as 15 decimal digits ("4.62150000000000e+1"), and the decimal point is
  * moved two places by changing that text's exponent, which adds no error of its own; multiplying by

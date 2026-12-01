@@ -138,7 +138,7 @@ export type MovementType = (typeof movementTypes)[number];
 
 /**
  * One per SKU: everything about a product that is the same in every warehouse. A product's status
- * is not stored: views.ts works it out from `isDiscontinued` and the stock record (I5).
+ * is not stored: views.ts works it out from `isDiscontinued` and the stock record.
  */
 export interface Item {
   sku: string; // Key. Unique, upper case (e.g., "SHOE-BLK-42")

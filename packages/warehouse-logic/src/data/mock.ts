@@ -1,4 +1,4 @@
-// MOCK DATA GENERATOR (plan extra X2). Everything it makes is invented, for timing runs and large tests:
+// MOCK DATA GENERATOR. Everything it makes is invented, for timing runs and large tests:
 // none of it is TrackFlow's data. Every SKU starts with MOCK-, every name with "Mock", every shipment
 // id with MOCK-SH-, and every destination is "Mock City" (memory-bank/notes.md, Hazards). Only the
 // warehouses and carriers are real: they are the briefing's samples, so shipments can name them.
@@ -36,7 +36,7 @@ export interface MockDataOptions {
   seed: number; // The same seed gives the same data
   itemCount: number; // How many items (SKUs) to make; below zero counts as zero
   shipmentCount: number; // How many shipments to make; none when no item is in stock anywhere
-  // How many movements to make besides each shipped order's Outbound (Q34); below zero or left out
+  // How many movements to make besides each shipped order's Outbound; below zero or left out
   // counts as zero, and none are made when no item is in stock anywhere
   movementCount?: number;
 }
@@ -68,7 +68,7 @@ const createdDaysAfterStart = { lowest: 0, highest: 365 };
 const createdStart = Date.UTC(2024, 0, 1);
 const millisecondsPerDay = 86_400_000;
 const shareFragile = 0.3;
-const shareDiscontinued = 0.25; // as often as when a status was picked from the four (I5)
+const shareDiscontinued = 0.25; // as often as when a status was picked from the four
 const shareStockedInBothWarehouses = 0.25;
 const movementUnits = { lowest: 1, highest: 50 };
 const outboundDaysAfterCreated = { lowest: 0, highest: 3 };

@@ -1,4 +1,4 @@
-// Shipping cost, carrier scoring and reports (plan WP4). docs/transformations.md describes every
+// Shipping cost, carrier scoring and reports. docs/transformations.md describes every
 // export, with its result for empty input and a worked example.
 //
 // The briefing's eight functions keep its names and signatures. They are built from the blocks above
@@ -80,7 +80,7 @@ export interface CarrierEvaluation {
   cost: number;
 }
 
-/** One warehouse's stock in four figures (Q23). */
+/** One warehouse's stock in four figures. */
 export interface WarehouseSummary {
   productCount: number;
   totalUnits: number;
@@ -88,7 +88,7 @@ export interface WarehouseSummary {
   lowStockCount: number;
 }
 
-/** The units one warehouse's movements brought in and took out, in all and per type (Q23, Q25). */
+/** The units one warehouse's movements brought in and took out, in all and per type. */
 export interface WarehouseMovementTotals {
   warehouseId: string;
   unitsIn: number;
@@ -131,7 +131,7 @@ export function countOccurrences<Entry, Key>(
 
 /**
  * How many entries have each key, as an object. With `allKeys`, every key listed is in the result, in
- * the list's order, with 0 for a key no entry has (Q3); an entry whose key is not listed is still
+ * the list's order, with 0 for a key no entry has; an entry whose key is not listed is still
  * counted, under its own key after the listed ones, as `groupBy` in collections.ts keeps it. Without
  * `allKeys`, the result holds the keys the entries have, in the order first seen.
  */
@@ -203,7 +203,7 @@ export function calculateStockValue(product: Product): number {
 
 /**
  * What a shipment weighs: `product.weightKg * shipment.quantity`, with floating-point noise removed
- * so that a weight equal to a carrier's limit by hand is equal to it here (Q30).
+ * so that a weight equal to a carrier's limit by hand is equal to it here.
  */
 export function calculateShipmentWeightKg(shipment: Shipment, product: Product): number {
   return removeFloatingPointNoise(product.weightKg * shipment.quantity);
@@ -247,7 +247,7 @@ export function calculateReliabilityPoints(carrier: Carrier): number {
 
 /**
  * The briefing's: the base rate, the weight cost and the distance cost, with the priority surcharge
- * on all three together (Q4), rounded to 2 decimals (Q5).
+ * on all three together, rounded to 2 decimals.
  */
 export function calculateShippingCost(shipment: Shipment, product: Product, carrier: Carrier): number {
   const weightCost = product.weightKg * carrier.ratePerKgUSD * shipment.quantity;
@@ -323,12 +323,12 @@ export function evaluateCarriersForShipment(
 /**
  * The briefing's, exactly as it writes it: of the carriers scoring 50 or more, the one with the
  * lowest cost, with its score and cost; null when there is none. On the same cost the higher score
- * wins, then the carrier listed first (Q6).
+ * wins, then the carrier listed first.
  *
- * Known failure of these rules (plan D4): the briefing's sample shipment to Madrid goes to UPS, which
+ * Known failure of these rules: the briefing's sample shipment to Madrid goes to UPS, which
  * operates only in the United States. Missing the country costs 20 points, UPS still scores 76.4, and
  * the lowest cost decides. The tests pin that result. The fix is a separate function below,
- * `selectBestEligibleCarrier` (WP7).
+ * `selectBestEligibleCarrier`.
  */
 export function selectBestCarrier(
   carriers: Carrier[],
@@ -362,7 +362,7 @@ export function findCheapestCarrierForShipment(
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Must-have carrier selection (plan WP7): a departure from the briefing, built beside it
+// Must-have carrier selection: a departure from the briefing, built beside it
 // ---------------------------------------------------------------------------------------------------
 
 /**
@@ -379,7 +379,7 @@ export function findShipmentOriginCountry(shipment: Shipment, warehouses: Wareho
  * goods when the product is fragile (mae's CS1 to CS3). Each must-have is the rule check the
  * briefing's score uses. Reliability, speed and price never make a carrier ineligible.
  *
- * When the origin's country is not found, no carrier is eligible (Q35).
+ * When the origin's country is not found, no carrier is eligible.
  */
 export function isCarrierEligibleForShipment(
   carrier: Carrier,
@@ -414,7 +414,7 @@ export function filterEligibleCarriers(
  * selection run only on the carriers that can do the shipment at all, so the lowest cost decides
  * among carriers able to do the job (CS5). The result has the briefing's shape and names only the
  * winner (CS4). null when no carrier is eligible, and, as in the briefing's function, when none of
- * them reaches the cut-off, which needs data that breaks a validation rule (Q32).
+ * them reaches the cut-off, which needs data that breaks a validation rule.
  */
 export function selectBestEligibleCarrier(
   carriers: Carrier[],
@@ -429,7 +429,7 @@ export function selectBestEligibleCarrier(
 // The briefing's reports
 // ---------------------------------------------------------------------------------------------------
 
-/** The briefing's: the number of products in each category, every category a key (Q3). */
+/** The briefing's: the number of products in each category, every category a key. */
 export function countProductsByCategory(products: Product[]): Record<ProductCategory, number> {
   return countBy(products, (product) => product.category, productCategories);
 }
@@ -439,7 +439,7 @@ export function calculateTotalInventoryValue(products: Product[]): number {
   return roundToTwoDecimals(sumBy(products, calculateStockValue));
 }
 
-/** The briefing's: the mean distance of the shipments, rounded to 2 decimals. 0 for none (Q2). */
+/** The briefing's: the mean distance of the shipments, rounded to 2 decimals. 0 for none. */
 export function calculateAverageShipmentDistance(shipments: Shipment[]): number {
   const average = averageBy(shipments, (shipment) => shipment.destination.distanceKm);
   return roundToTwoDecimals(average ?? 0);
@@ -448,7 +448,7 @@ export function calculateAverageShipmentDistance(shipments: Shipment[]): number 
 /**
  * The briefing's: the `topN` carrier names on the most shipments, with their counts, the highest
  * first. Shipments with no carrier are ignored. Equal counts keep the order first seen, and a `topN`
- * of 0 or less gives [] (Q8).
+ * of 0 or less gives [].
  */
 export function findTopCarriers(
   shipments: Shipment[],
@@ -493,12 +493,12 @@ function buildRecord<Key extends string, Value>(
   return Object.fromEntries(keys.map((key) => [key, valueOf(key)])) as Record<Key, Value>;
 }
 
-/** The briefing's: the shipments under their status, every status a key, [] where there are none (Q3). */
+/** The briefing's: the shipments under their status, every status a key, [] where there are none. */
 export function groupShipmentsByStatus(shipments: Shipment[]): Record<ShipmentStatus, Shipment[]> {
   return groupBy(shipments, (shipment) => shipment.status, shipmentStatuses);
 }
 
-/** The products stocked in one warehouse, in four figures (Q23). */
+/** The products stocked in one warehouse, in four figures. */
 export function summarizeWarehouse(
   products: Product[],
   warehouse: WarehouseLocation,
@@ -512,7 +512,7 @@ export function summarizeWarehouse(
   };
 }
 
-/** A summary for every warehouse, in the briefing's order (Q3, Q23). */
+/** A summary for every warehouse, in the briefing's order. */
 export function summarizeWarehouses(products: Product[]): Record<WarehouseLocation, WarehouseSummary> {
   return buildRecord(warehouseLocations, (warehouse) => summarizeWarehouse(products, warehouse));
 }
@@ -553,12 +553,12 @@ function totalWarehouseMovements(
 
 /**
  * The units each warehouse's movements brought in and took out, in all and per movement type, one
- * entry for each warehouse given, in their order (Q23, Q25).
+ * entry for each warehouse given, in their order.
  *
  * This report reads the stored records, where the others read the briefing's views: only a stored
  * movement has a direction, and without it a total would add units coming in to units going out. A
  * movement belongs to the warehouse of its stock record. One whose stock record or warehouse is not
- * in the lists is left out (Q16).
+ * in the lists is left out.
  */
 export function calculateMovementTotals(
   movementRecords: MovementRecord[],
@@ -583,7 +583,7 @@ export function calculateMovementTotals(
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Checked versions: the same result, with warnings (Q32)
+// Checked versions: the same result, with warnings
 // ---------------------------------------------------------------------------------------------------
 
 /** What `calculateShippingCostChecked` returns: the briefing's cost, and what is wrong with the data. */
@@ -644,7 +644,7 @@ function warnWhenScoreNotFinite(carrier: Carrier, shipment: Shipment, score: num
 /**
  * `calculateShippingCost`'s cost, unchanged, with a warning for each of the briefing's validation
  * rules the shipment, the product or the carrier breaks, and one more when the cost is not a finite
- * number (Q32). Clean data gives no warnings. Nothing is clamped and nothing throws.
+ * number. Clean data gives no warnings. Nothing is clamped and nothing throws.
  */
 export function calculateShippingCostChecked(
   shipment: Shipment,
@@ -665,7 +665,7 @@ export function calculateShippingCostChecked(
 /**
  * `scoreCarrierForShipment`'s score, unchanged, with a warning for each of the briefing's validation
  * rules the shipment, the product or the carrier breaks, and one more when the score is not a finite
- * number (Q32). The warnings are in the order shipment, product, carrier, as in the other two.
+ * number. The warnings are in the order shipment, product, carrier, as in the other two.
  */
 export function scoreCarrierForShipmentChecked(
   carrier: Carrier,
@@ -686,7 +686,7 @@ export function scoreCarrierForShipmentChecked(
 /**
  * `selectBestCarrier`'s selection, unchanged, with the warnings for the shipment and the product
  * once, then for each carrier in the list's order, then for each carrier whose cost or score is not
- * a finite number, its cost first (Q32). The briefing's known failure is not a warning: there the
+ * a finite number, its cost first. The briefing's known failure is not a warning: there the
  * data is right, and the rules pick the carrier.
  */
 export function selectBestCarrierChecked(

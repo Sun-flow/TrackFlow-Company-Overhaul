@@ -1,4 +1,4 @@
-// Small DOM builders for the test page (plan WP6). Text is always set as text, never as HTML, so a
+// Small DOM builders for the test page. Text is always set as text, never as HTML, so a
 // value typed into the page can't turn into markup. Tailwind compiles the classes written here, so a
 // class must appear whole in this file or in src/index.html.
 

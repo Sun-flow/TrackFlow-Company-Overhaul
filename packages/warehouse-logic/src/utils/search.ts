@@ -1,4 +1,4 @@
-// Searches (the briefing's "Search Operations", plan WP2): the briefing's three functions, built on three
+// Searches (the briefing's "Search Operations"): the briefing's three functions, built on three
 // generic blocks. docs/search-research.md compares the methods, times them and says which to use when.
 import type { Product, Shipment, WarehouseLocation } from "../types/models.ts";
 
@@ -8,7 +8,7 @@ import type { Product, Shipment, WarehouseLocation } from "../types/models.ts";
 
 /**
  * Upper-cases a SKU. Stored keys are upper case, so a SKU is normalized once, when a key is built, and
- * the SKU searches compare in this form. views.ts passes on this same function (P1).
+ * the SKU searches compare in this form. views.ts passes on this same function.
  */
 export function normalizeSku(sku: string): string {
   return sku.toUpperCase();
@@ -38,7 +38,7 @@ export function linearSearch<Item>(
  * Binary search: the index of an item whose key equals `target`, or -1 when none does.
  * `sortedItems` must already be sorted by `keyOf`, ascending; on any other order the result is
  * meaningless. Each step halves what is left, so it reads at most floor(log2 n) + 1 keys. When several
- * items share the key, the index is of one of them, not necessarily the first (Q9).
+ * items share the key, the index is of one of them, not necessarily the first.
  */
 export function binarySearchBy<Item, Key extends number | string>(
   sortedItems: readonly Item[],
@@ -68,7 +68,7 @@ export function binarySearchBy<Item, Key extends number | string>(
  * Whether `items` is sorted by `keyOf`, ascending, as binarySearchBy needs: every key at most the
  * next, so equal keys side by side are fine. Text compares by character code, as in binarySearchBy.
  * An empty or one-item list is sorted, but a NaN key anywhere makes it false, since binary search
- * cannot place NaN. Reads up to n - 1 pairs, so check a list once before many searches (P2).
+ * cannot place NaN. Reads up to n - 1 pairs, so check a list once before many searches.
  */
 export function isSortedBy<Item, Key extends number | string>(
   items: readonly Item[],
@@ -118,20 +118,20 @@ function hasSku(sku: string): (product: Product) => boolean {
 
 /**
  * Linear search for a product by SKU, ignoring case on both sides; only case is ignored. A SKU stocked
- * in two warehouses is two products, and the first one listed is returned (Q10). Null when none matches.
+ * in two warehouses is two products, and the first one listed is returned. Null when none matches.
  */
 export function findProductBySKU(products: Product[], sku: string): Product | null {
   return linearSearch(products, hasSku(sku));
 }
 
-/** Linear search for a shipment by id, matched exactly, case included (Q7). Null when none matches. */
+/** Linear search for a shipment by id, matched exactly, case included. Null when none matches. */
 export function findShipmentById(shipments: Shipment[], id: string): Shipment | null {
   return linearSearch(shipments, (shipment) => shipment.id === id);
 }
 
 /**
  * Binary search for a product of `targetWeight` kg in products already sorted by weight, ascending.
- * Returns its index, or -1. With several products of that weight, any one of their indexes (Q9).
+ * Returns its index, or -1. With several products of that weight, any one of their indexes.
  */
 export function binarySearchProductByWeight(
   sortedProducts: Product[],
@@ -142,13 +142,13 @@ export function binarySearchProductByWeight(
 
 
 // ---------------------------------------------------------------------------------------------------
-// Beyond the briefing (WP8b, docs/milestones/milestone-2/reviews/tracked-improvements.md)
+// Beyond the briefing: a SKU's product in every warehouse, or in one
 // ---------------------------------------------------------------------------------------------------
 
 /**
- * A SKU's products, matched as in findProductBySKU (I3). Without a warehouse: every product with that
+ * A SKU's products, matched as in findProductBySKU. Without a warehouse: every product with that
  * SKU, one per warehouse it is stocked in, in the list's order, or [] when none. With a warehouse: the
- * one product that SKU and warehouse identify (Q10), or null; were two listed, the first.
+ * one product that SKU and warehouse identify, or null; were two listed, the first.
  */
 export function findProductsBySKU(products: Product[], sku: string): Product[];
 export function findProductsBySKU(
