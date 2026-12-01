@@ -1,5 +1,7 @@
 # Carrier selection review
 
+> **Moved**: a decided review, kept as the record of how mae chose. It moved here from `packages/warehouse-logic/docs/` on 2026-12-01. Paths in it such as `src/`, `tests/`, `erd.md` and `docs/transformations.md` are in `packages/warehouse-logic/`; `docs/decisions.md`, `docs/open-questions.md` and `CONTEXT.md` are at the repository's root.
+
 How the briefing's `selectBestCarrier` picks a carrier, the ways it picks a wrong one, and the fix mae decided on (plan WP7, D4). This is the analysis: it holds no code, and the briefing's functions stay exactly as they are.
 
 > **Status**: decided by mae on 2026-11-19. The answers to the five choices are under "What mae decided" and in `docs/decisions.md`, "Carrier selection departure: five must-haves in front of the briefing's selection". The code was built on 2026-11-19: `selectBestEligibleCarrier` and its three helpers, described in `docs/transformations.md`, "Must-have carrier selection".

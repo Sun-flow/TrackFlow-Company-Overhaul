@@ -1,4 +1,4 @@
-// Filtering, sorting and grouping (plan WP3).
+// Filtering, sorting and grouping.
 //
 // Generic blocks that work on a list of any kind of entry come first; the briefing's five collection
 // functions and two product helpers are built from them. Every function returns a new array and
@@ -163,8 +163,8 @@ export function sortBy<Entry>(entries: readonly Entry[], keys: readonly SortKey<
 
 /**
  * The entries grouped by `keyOf`, each group in input order. With `allKeys`, every key listed is in
- * the result, in the list's order, with [] for a key no entry has (Q3); an entry whose key is not
- * listed is kept, under its own key after the listed ones (Q29), and groupByListedKeys also flags
+ * the result, in the list's order, with [] for a key no entry has; an entry whose key is not
+ * listed is kept, under its own key after the listed ones, and groupByListedKeys also flags
  * it. Without `allKeys`, the result holds the keys the entries have, in the order first seen.
  */
 export function groupBy<Entry, Key extends string>(
@@ -213,7 +213,7 @@ export interface ListedGrouping<Key extends string, Entry> {
 /**
  * groupBy with a list of keys, which also flags data that is off the list: the same groups, and a
  * warning for each key not on the list, in the order first seen, saying how many entries were kept
- * under it (Q29). Nothing is dropped and nothing throws, so a caller can go on and still show what
+ * under it. Nothing is dropped and nothing throws, so a caller can go on and still show what
  * was wrong. Clean data gives no warnings.
  */
 export function groupByListedKeys<Entry, Key extends string>(
@@ -243,7 +243,7 @@ function unlistedKeyWarning(key: string, entryCount: number): string {
 
 /**
  * The briefing's low-stock rule: stock at or below the product's threshold. It reads only those two
- * numbers, so a stock record can be checked too (I5).
+ * numbers, so a stock record can be checked too.
  */
 export function isLowStock(product: Pick<Product, "stockQuantity" | "minStockThreshold">): boolean {
   return product.stockQuantity <= product.minStockThreshold;

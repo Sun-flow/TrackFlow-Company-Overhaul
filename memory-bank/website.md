@@ -24,3 +24,8 @@ there ends up in the compiled stylesheet. Date each item and remove it when it s
   `uis/website/dist/styles.css` from git and rebuild. (2026-11-13)
 - Tailwind 4's preflight sets `margin: 0` on everything, so a modal dialog needs `m-auto` to sit in the
   centre. (2026-10-22)
+- GitHub Pages caches the live site for ten minutes, so a fresh deploy can look unchanged at first.
+  (2026-10-27)
+- Lighthouse in a cloud session: serve the site, then run
+  `CHROME_PATH=/opt/pw-browsers/chromium npx --yes lighthouse@12 http://localhost:3000/ --chrome-flags="--headless=new --no-sandbox"`
+  (add `--preset=desktop` for desktop). (2026-11-13)

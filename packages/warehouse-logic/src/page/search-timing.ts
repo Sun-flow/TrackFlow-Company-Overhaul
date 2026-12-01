@@ -1,6 +1,6 @@
-// The test page's search comparison panel (plan WP6, extra X5): times linear search, binary search and
-// a Map lookup on the same SKUs, the way docs/search-research.md compares them, so the research can be
-// seen live. Each method matches the SKU exactly, as stored keys allow (Q17).
+// The timing behind the search research (docs/search-research.md): times linear search, binary search
+// and a Map lookup on the same SKUs. The test page runs it live, and scripts/time-search.ts prints the
+// research's table with it. Each method matches the SKU exactly, as stored keys are upper case.
 //
 // The clock is a parameter, so the page passes `performance.now` and the tests a fake one.
 import type { Product } from "../types/models.ts";
@@ -70,7 +70,7 @@ export function pickLookupSkus(products: readonly Product[], count: number, seed
 }
 
 /** The median time of `runs` runs of `work`, after one run to warm up. */
-function medianDuration(work: () => void, options: TimingOptions): number {
+export function medianDuration(work: () => void, options: TimingOptions): number {
   work();
   const durations: number[] = [];
   for (let run = 0; run < Math.max(1, Math.floor(options.runs)); run += 1) {

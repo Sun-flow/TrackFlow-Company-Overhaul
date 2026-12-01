@@ -88,7 +88,7 @@ const [, laptopInZaragoza] = sampleStockRecords;
 if (laptopItem !== undefined && laptopInZaragoza !== undefined) {
   // MOCK: the laptop in Los Angeles is made up for the demo; the briefing stocks it in Zaragoza only.
   const mockLaptopInLosAngeles = { ...laptopInZaragoza, stockRecordId: "LAPTOP-DELL-15-WH-LA", warehouseId: "WH-LA", stockQuantity: 40 };
-  console.log("Each warehouse's status is worked out from its own stock (I5, docs/tracked-improvements.md):");
+  console.log("Each warehouse's status is worked out from its own stock:");
   result("productStatusOf(laptop, Zaragoza, 8 of 10)", productStatusOf(laptopItem, laptopInZaragoza));
   result("productStatusOf(laptop, Los Angeles (MOCK), 40 of 10)", productStatusOf(laptopItem, mockLaptopInLosAngeles));
   result("productStatusOf(laptop marked discontinued, Zaragoza)", productStatusOf({ ...laptopItem, isDiscontinued: true }, laptopInZaragoza));
@@ -125,7 +125,7 @@ const byWeight = [...sampleProducts].sort((first, second) => first.weightKg - se
 console.log(`Products sorted by weight: ${byWeight.map((product) => `${product.sku} ${product.weightKg} kg`).join(", ")}`);
 result("binarySearchProductByWeight(sorted, 2.3)", binarySearchProductByWeight(byWeight, 2.3));
 result("binarySearchProductByWeight(sorted, 1)", binarySearchProductByWeight(byWeight, 1));
-console.log("Beyond the briefing (docs/tracked-improvements.md):");
+console.log("Beyond the briefing:");
 result("isSortedBy(products, weight), in the briefing's order", isSortedBy(sampleProducts, (product) => product.weightKg));
 result("isSortedBy(sorted, weight)", isSortedBy(byWeight, (product) => product.weightKg));
 result(
@@ -157,7 +157,7 @@ result(
 );
 console.log(
   [
-    "  The briefing's known failure (plan D4): UPS operates only in the United States, yet it wins the",
+    "  The briefing's known failure: UPS operates only in the United States, yet it wins the",
     "  shipment to Spain. Missing the country costs 20 points, it still scores over 50, and the lowest",
     "  cost decides. The briefing's rules are kept as written here; the must-have selection is next.",
   ].join("\n"),
@@ -176,7 +176,7 @@ result(
 );
 console.log(
   [
-    "  The must-have selection (plan WP7, a departure beside the briefing's): a carrier must operate in",
+    "  The must-have selection, beside the briefing's: a carrier must operate in",
     "  the origin's and the destination's country, carry the whole shipment's weight, accept the priority",
     "  and handle fragile goods. UPS is left out, and the lowest cost decides between the carriers left.",
   ].join("\n"),
@@ -184,7 +184,7 @@ console.log(
 const cheapest = findCheapestCarrierForShipment(sampleCarriers, sampleShipment, laptop);
 result("findCheapestCarrierForShipment(carriers, shipment, product)", cheapest === null ? null : { carrier: cheapest.carrier.name, cost: cheapest.cost });
 
-console.log("\nChecked versions (Q32): the same results, with a warning for each thing wrong with the data.");
+console.log("\nChecked versions: the same results, with a warning for each thing wrong with the data.");
 const checkedBest = selectBestCarrierChecked(sampleCarriers, sampleShipment, laptop);
 result("selectBestCarrierChecked(carriers, shipment, product), the samples are clean", {
   best: checkedBest.best === null ? null : { carrier: checkedBest.best.carrier.name, score: checkedBest.best.score, cost: checkedBest.best.cost },
@@ -221,7 +221,7 @@ result("findHeaviestProduct(products)", findHeaviestProduct(sampleProducts)?.sku
 result("findLongestShipment([shipment])", findLongestShipment([sampleShipment])?.id ?? null);
 console.log("summarizeWarehouses(products):");
 console.table(summarizeWarehouses(sampleProducts));
-// The briefing has no movements, so the movement totals run on a small seeded mock set (Q34).
+// The briefing has no movements, so the movement totals run on a small seeded mock set.
 const mock = createMockData({ seed: 20261118, itemCount: 5, shipmentCount: 10, movementCount: 20 });
 console.log("calculateMovementTotals(movementRecords, stockRecords, warehouses), on mock data:");
 console.table(
@@ -239,7 +239,7 @@ const badProduct: Product = { ...laptop, sku: "", weightKg: 0, dimensions: { ...
 result('validateProduct(laptop with sku "", weightKg 0, heightCm 250)', validateProduct(badProduct));
 result("validateProductStrict(the same)", validateProductStrict(badProduct));
 
-// WP8: data that may not be typed goes through the input validators, which never throw.
+// Data that may not be typed goes through the input validators, which never throw.
 result("validateProductInput(null)", validateProductInput(null));
 result(
   'validateShipmentInput(shipment with createdAt "2024-03-15" as text)',

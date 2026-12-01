@@ -1,4 +1,4 @@
-// The test page's validation panel (plan WP6): reads a record typed as JSON. It never throws, and it
+// The test page's validation panel: reads a record typed as JSON. It never throws, and it
 // does not check the fields: that is the validators' job, so a wrong value goes through and the
 // validator flags it.
 import type { Carrier, Product, Shipment } from "../types/models.ts";

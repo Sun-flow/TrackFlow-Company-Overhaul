@@ -1,2 +1,2 @@
-# Dependencies. dist/ is committed: the test page loads it (plan WP6, Q24).
+# Dependencies. dist/ is committed: the test page loads it, so it works in a fresh clone.
 node_modules/

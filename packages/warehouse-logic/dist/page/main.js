@@ -1,641 +1,628 @@
-// The test page's script (plan WP6): wires each panel of src/index.html to the package's functions.
-// `pnpm build` compiles it to dist/page/main.js, which the page loads as an ES module. The logic a test
-// can check without a browser lives beside it (product-query.ts, record-input.ts, search-timing.ts);
-// this file reads the controls, calls the functions and shows what they return.
-import { countries, movementDirections, movementTypes, productCategories, shipmentPriorities, warehouseLocations, } from "../types/models.js";
-import { sampleCarriers, sampleProducts, sampleShipment, sampleWarehouses } from "../data/samples.js";
+// The test page's script: wires each section of src/index.html to the package's functions. Every
+// figure on the page comes from a call to them; the page only formats it. Each result says which
+// functions it ran, as they would be written.
 import { createMockData } from "../data/mock.js";
-import { sortCarriersByReliability, sortProductsBy } from "../utils/collections.js";
-import { binarySearchProductByWeight, findProductBySKU, findProductsBySKU, findShipmentById } from "../utils/search.js";
-import { calculateAverageShipmentDistance, calculateCarrierScoreBreakdown, calculateMovementTotals, calculateShippingCost, calculateTotalInventoryValue, countProductsByCategory, findCheapestCarrierForShipment, findHeaviestProduct, findLongestShipment, findTopCarriers, groupShipmentsByStatus, isCarrierEligibleForShipment, roundToTwoDecimals, scoreCarrierForShipment, selectBestCarrier, selectBestEligibleCarrier, summarizeWarehouses, } from "../utils/transformations.js";
-import { carrierShape, checkShape, productShape, shipmentShape, validateCarrier, validateCarrierInput, validateCarrierStrict, validateProduct, validateProductInput, validateProductStrict, validateShipment, validateShipmentInput, validateShipmentStrict, } from "../utils/validations.js";
+import { sampleCarriers, sampleProducts, sampleShipment, sampleWarehouses } from "../data/samples.js";
+import { countries, movementTypes, productCategories, shipmentPriorities, warehouseLocations, } from "../types/models.js";
+import { filterLowStockProducts, sortCarriersByReliability, sortProductsBy } from "../utils/collections.js";
+import { binarySearchProductByWeight, findProductBySKU, findShipmentById } from "../utils/search.js";
+import { calculateAverageShipmentDistance, calculateCarrierScoreBreakdown, calculateMovementTotals, calculateShippingCost, calculateTotalInventoryValue, carrierOperatesInCountry, countProductsByCategory, findLongestShipment, findShipmentOriginCountry, findTopCarriers, groupShipmentsByStatus, isCarrierEligibleForShipment, scoreCarrierForShipment, selectBestCarrier, selectBestEligibleCarrier, summarizeWarehouses, } from "../utils/transformations.js";
+import { carrierShape, checkShape, isOneOf, productShape, shipmentShape, validateCarrier, validateCarrierInput, validateProduct, validateProductInput, validateShipment, validateShipmentInput, } from "../utils/validations.js";
+import { coreCases, runCoreCases } from "./core-cases.js";
+import { byId, calls, element, fillSelect, note, pill, show, table } from "./dom.js";
 import { runProductQuery } from "./product-query.js";
 import { parseRecordInput } from "./record-input.js";
 import { compareSearchMethods, pickLookupSkus } from "./search-timing.js";
-import { badge, byId, callList, code, definitionList, element, note, show, table } from "./dom.js";
-/** The seed of the search research's timing run (scripts/time-search.ts), so the data matches it. */
-const mockSeed = 20261118;
-const mockItemCount = 200;
-const mockShipmentCount = 500;
-const mockMovementCount = 300;
-/** Longer lists are cut to this many rows on screen; every function still runs on the whole list. */
-const shownRows = 50;
-const samples = {
-    products: sampleProducts,
-    carriers: sampleCarriers,
-    shipments: [sampleShipment],
-    movementData: null,
+// ---------------------------------------------------------------------------------------------------
+// Formatting
+// ---------------------------------------------------------------------------------------------------
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const plain = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+function money(value) {
+    return Number.isFinite(value) ? dollars.format(value) : String(value);
+}
+function figure(value) {
+    return Number.isFinite(value) ? plain.format(value) : String(value);
+}
+function plural(count, word) {
+    return `${figure(count)} ${word}${count === 1 ? "" : "s"}`;
+}
+const statusTones = {
+    Active: "good",
+    "Low stock": "warn",
+    "Out of stock": "bad",
+    Discontinued: "muted",
 };
+// ---------------------------------------------------------------------------------------------------
+// The data the page runs on: the briefing's samples, or seeded mock data made on first use
+// ---------------------------------------------------------------------------------------------------
+const seed = 20261118;
+const samples = { name: "samples", products: sampleProducts, shipments: [sampleShipment], movements: null };
 let mock = null;
-let current = samples;
+let data = samples;
 function mockData() {
     if (mock === null) {
-        const generated = createMockData({
-            seed: mockSeed,
-            itemCount: mockItemCount,
-            shipmentCount: mockShipmentCount,
-            movementCount: mockMovementCount,
-        });
-        const { movementRecords, stockRecords, warehouses } = generated;
+        const made = createMockData({ seed, itemCount: 200, shipmentCount: 500, movementCount: 300 });
         mock = {
-            products: generated.products,
-            carriers: sampleCarriers,
-            shipments: generated.shipments,
-            movementData: { movementRecords, stockRecords, warehouses },
+            name: "mock",
+            products: made.products,
+            shipments: made.shipments,
+            movements: { movementRecords: made.movementRecords, stockRecords: made.stockRecords, warehouses: made.warehouses },
         };
     }
     return mock;
 }
 // ---------------------------------------------------------------------------------------------------
-// Formatting
+// Inventory: filter and sort, then the three searches
 // ---------------------------------------------------------------------------------------------------
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const plainNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-function formatUSD(value) {
-    return Number.isFinite(value) ? dollars.format(value) : String(value);
-}
-function formatNumber(value) {
-    return Number.isFinite(value) ? plainNumber.format(value) : String(value);
-}
-function formatMicroseconds(milliseconds) {
-    return `${(milliseconds * 1000).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} µs`;
-}
-function formatMilliseconds(milliseconds) {
-    return `${milliseconds.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ms`;
-}
-function quoted(value) {
-    return JSON.stringify(value);
-}
-function rowsNote(shown, total) {
-    return total > shown ? [note(`Showing the first ${shown} of ${total.toLocaleString("en-US")}.`)] : [];
-}
-// ---------------------------------------------------------------------------------------------------
-// Controls
-// ---------------------------------------------------------------------------------------------------
-function fillSelect(select, options) {
-    select.replaceChildren(...options.map(([value, label]) => {
-        const option = element("option", "", [label]);
-        option.value = value;
-        return option;
-    }));
-}
-/** The value in `list` that equals `value`, or null: narrows a control's text to a literal type. */
-function pick(list, value) {
-    return list.find((entry) => entry === value) ?? null;
-}
-function selectValue(id) {
-    return byId(id).value;
-}
-function inputValue(id) {
-    return byId(id).value;
-}
-/** Runs the panel now, and again whenever its form changes or is submitted. */
-function wire(formId, run, events = ["change"]) {
-    const form = byId(formId);
-    form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        run();
-    });
-    for (const eventName of events) {
-        form.addEventListener(eventName, run);
-    }
-    run();
-}
-function productLine(product) {
-    return `${product.name} (${product.sku})`;
-}
-// ---------------------------------------------------------------------------------------------------
-// Data panel
-// ---------------------------------------------------------------------------------------------------
-function renderData() {
-    show(byId("data-output"), [
-        definitionList([
-            ["Products", formatNumber(current.products.length)],
-            ["Carriers", formatNumber(current.carriers.length)],
-            ["Shipments", formatNumber(current.shipments.length)],
-        ]),
-    ]);
-}
-// ---------------------------------------------------------------------------------------------------
-// Filter and sort panel
-// ---------------------------------------------------------------------------------------------------
-const sortFields = [
-    "stockQuantity",
-    "weightKg",
-    "unitCostUSD",
-    "name",
-    "sku",
-];
-const sortOrders = ["asc", "desc"];
-function renderProducts() {
-    const field = pick(sortFields, selectValue("products-sort"));
-    const order = pick(sortOrders, selectValue("products-order")) ?? "asc";
-    const result = runProductQuery(current.products, {
-        warehouse: pick(warehouseLocations, selectValue("products-warehouse")),
-        category: pick(productCategories, selectValue("products-category")),
-        lowStockOnly: byId("products-low-stock").checked,
-        sort: field === null ? null : { field, order },
+const sortChoices = {
+    none: null,
+    "stock-desc": { field: "stockQuantity", order: "desc" },
+    "stock-asc": { field: "stockQuantity", order: "asc" },
+    "weight-asc": { field: "weightKg", order: "asc" },
+    "cost-desc": { field: "unitCostUSD", order: "desc" },
+    "name-asc": { field: "name", order: "asc" },
+};
+const shownRows = 12;
+function renderInventory() {
+    const warehouse = byId("inventory-warehouse").value;
+    const category = byId("inventory-category").value;
+    const result = runProductQuery(data.products, {
+        warehouse: isOneOf(warehouse, warehouseLocations) ? warehouse : null,
+        category: isOneOf(category, productCategories) ? category : null,
+        lowStockOnly: byId("inventory-low").checked,
+        sort: sortChoices[byId("inventory-sort").value] ?? null,
     });
     const shown = result.products.slice(0, shownRows);
-    show(byId("products-output"), [
-        callList(result.calls),
-        note(`${formatNumber(result.products.length)} of ${formatNumber(current.products.length)} products.`),
-        ...rowsNote(shown.length, result.products.length),
-        table("Products", ["SKU", "Name", "Category", "Warehouse", "Stock", "Threshold", "Weight (kg)", "Unit cost", "Status"], shown.map((product) => [
-            product.sku,
-            product.name,
-            product.category,
-            product.warehouse,
-            formatNumber(product.stockQuantity),
-            formatNumber(product.minStockThreshold),
-            formatNumber(product.weightKg),
-            formatUSD(product.unitCostUSD),
-            product.status,
-        ])),
+    byId("inventory-count").textContent = `${figure(result.products.length)} of ${plural(data.products.length, "product")}`;
+    show(byId("inventory-output"), [
+        shown.length === 0
+            ? note("No product matches.")
+            : table("Products", ["SKU", "Product", "Warehouse", "Stock", "Minimum", "Unit cost", "Status"], shown.map((product) => [
+                element("span", "font-mono text-xs", [product.sku]),
+                product.name,
+                product.warehouse,
+                figure(product.stockQuantity),
+                figure(product.minStockThreshold),
+                money(product.unitCostUSD),
+                pill(product.status, statusTones[product.status]),
+            ]), [3, 4, 5]),
+        result.products.length > shown.length
+            ? note(`Showing the first ${shown.length}. Every function ran on all ${figure(result.products.length)}.`)
+            : null,
+        result.calls.length > 0 ? calls(result.calls) : note("No filter or sort: every product, in stored order."),
     ]);
 }
-// ---------------------------------------------------------------------------------------------------
-// Carriers panel
-// ---------------------------------------------------------------------------------------------------
-function renderCarriers() {
-    const order = pick(sortOrders, selectValue("carriers-order")) ?? "desc";
-    const sorted = sortCarriersByReliability(current.carriers, order);
-    show(byId("carriers-output"), [
-        callList([`sortCarriersByReliability(carriers, ${quoted(order)})`]),
-        table("Carriers", ["Name", "Id", "On time", "Operates in", "Average days", "Max weight (kg)", "Fragile", "Priorities"], sorted.map((carrier) => [
-            carrier.name,
-            carrier.id,
-            `${formatNumber(carrier.onTimeRate)}%`,
-            carrier.operatesIn.join(", "),
-            formatNumber(carrier.avgDeliveryDays),
-            formatNumber(carrier.maxWeightKg),
-            carrier.handlesFragile ? "Yes" : "No",
-            carrier.acceptsPriority.join(", "),
-        ])),
-    ]);
+function found(strong, rest) {
+    return element("p", "text-sm", [element("strong", "", [strong]), ` ${rest}`]);
 }
-// ---------------------------------------------------------------------------------------------------
-// Search panel
-// ---------------------------------------------------------------------------------------------------
-function productSummary(product) {
-    return definitionList([
-        ["SKU", product.sku],
-        ["Name", product.name],
-        ["Warehouse", product.warehouse],
-        ["Weight", `${formatNumber(product.weightKg)} kg`],
-        ["Stock", formatNumber(product.stockQuantity)],
-    ]);
+function notFound(text) {
+    return element("p", "text-sm text-slate-700", [text]);
 }
-function renderSkuSearch() {
-    const sku = inputValue("search-sku");
-    const found = findProductBySKU(current.products, sku);
-    const everyWarehouse = findProductsBySKU(current.products, sku);
-    show(byId("search-sku-output"), [
-        callList([`findProductBySKU(products, ${quoted(sku)})`]),
-        found === null ? badge("null: no product has this SKU", "neutral") : productSummary(found),
-        callList([`findProductsBySKU(products, ${quoted(sku)})`]),
-        everyWarehouse.length === 0
-            ? badge("[]: no product has this SKU", "neutral")
-            : definitionList(everyWarehouse.map((product) => [product.warehouse, `${formatNumber(product.stockQuantity)} units, ${product.status}`])),
+function renderLookups() {
+    const sku = byId("lookup-sku").value;
+    const product = findProductBySKU(data.products, sku);
+    show(byId("lookup-sku-output"), [
+        product === null
+            ? notFound("null: no product has this SKU")
+            : found(product.sku, `${product.name}, ${figure(product.stockQuantity)} in ${product.warehouse}`),
+        calls([`findProductBySKU(products, ${JSON.stringify(sku)})`]),
     ]);
-}
-function renderShipmentSearch() {
-    const id = inputValue("search-shipment");
-    const found = findShipmentById(current.shipments, id);
-    show(byId("search-shipment-output"), [
-        callList([`findShipmentById(shipments, ${quoted(id)})`]),
-        found === null
-            ? badge("null: no shipment has this id", "neutral")
-            : definitionList([
-                ["Id", found.id],
-                ["SKU", found.sku],
-                ["From", found.origin],
-                ["To", `${found.destination.city}, ${found.destination.country}`],
-                ["Status", found.status],
-                ["Carrier", found.carrier ?? "None yet"],
-            ]),
+    const id = byId("lookup-shipment").value;
+    const shipment = findShipmentById(data.shipments, id);
+    show(byId("lookup-shipment-output"), [
+        shipment === null
+            ? notFound("null: no shipment has this id")
+            : found(shipment.id, `${shipment.origin} to ${shipment.destination.city}, ${shipment.status}`),
+        calls([`findShipmentById(shipments, ${JSON.stringify(id)})`]),
     ]);
-}
-function renderWeightSearch() {
-    const weight = Number.parseFloat(inputValue("search-weight"));
-    const sorted = sortProductsBy(current.products, [{ field: "weightKg", order: "asc" }]);
-    const index = binarySearchProductByWeight(sorted, weight);
-    const found = sorted[index];
-    show(byId("search-weight-output"), [
-        callList([
-            'const sorted = sortProductsBy(products, [{ field: "weightKg", order: "asc" }])',
-            `binarySearchProductByWeight(sorted, ${weight})`,
+    const weight = Number.parseFloat(byId("lookup-weight").value);
+    const byWeight = sortProductsBy(data.products, [{ field: "weightKg", order: "asc" }]);
+    const index = binarySearchProductByWeight(byWeight, weight);
+    const atIndex = byWeight[index];
+    show(byId("lookup-weight-output"), [
+        atIndex === undefined
+            ? notFound("-1: no product weighs exactly this")
+            : found(`Index ${index}`, `${atIndex.sku}, ${figure(atIndex.weightKg)} kg`),
+        calls([
+            'sortProductsBy(products, [{ field: "weightKg", order: "asc" }])',
+            `binarySearchProductByWeight(byWeight, ${Number.isNaN(weight) ? "NaN" : weight})`,
         ]),
-        found === undefined
-            ? badge("-1: no product has this weight", "neutral")
-            : element("div", "space-y-2", [note(`Index ${index} of the sorted list:`), productSummary(found)]),
     ]);
 }
-function setSearchDefaults() {
-    const firstProduct = current.products[0];
-    const firstShipment = current.shipments[0];
-    byId("search-sku").value = current === samples ? "shoe-blk-42" : (firstProduct?.sku.toLowerCase() ?? "");
-    byId("search-shipment").value = firstShipment?.id ?? "";
-    byId("search-weight").value = String(current === samples ? 2.3 : (firstProduct?.weightKg ?? 0));
+function setLookupDefaults() {
+    const first = data.products[0];
+    const onSamples = data.name === "samples";
+    byId("lookup-sku").value = onSamples ? "laptop-dell-15" : (first?.sku.toLowerCase() ?? "");
+    byId("lookup-shipment").value = data.shipments[0]?.id ?? "";
+    byId("lookup-weight").value = onSamples ? "2.3" : String(first?.weightKg ?? "");
 }
-// ---------------------------------------------------------------------------------------------------
-// Carrier for a shipment panel
-// ---------------------------------------------------------------------------------------------------
-/** How the picked carrier fails each must-pass scoring rule, in words for the page. */
-function scoringRuleFailure(rule, shipment) {
-    switch (rule) {
-        case "operatesInCountry":
-            return `does not operate in ${shipment.destination.country}`;
-        case "canCarryWeight":
-            return "cannot carry the weight";
-        case "acceptsPriority":
-            return `does not accept ${shipment.priority}`;
-        default:
-            return "does not handle fragile products";
-    }
+const misses = {
+    operatesInCountry: (shipment) => `doesn't operate in ${shipment.destination.country}`,
+    canCarryWeight: () => "can't carry the weight",
+    acceptsPriority: (shipment) => `doesn't take ${shipment.priority} shipments`,
+    handlesFragile: () => "can't handle fragile goods",
+};
+function carrierProduct() {
+    const chosen = sampleProducts[Number(byId("carrier-product").value)];
+    return chosen ?? sampleProducts[1] ?? sampleProducts[0];
 }
-function scoringShipment(product) {
-    const country = pick(countries, selectValue("scoring-country")) ?? sampleShipment.destination.country;
+function carrierShipment(product) {
+    const country = byId("carrier-country").value;
+    const priority = byId("carrier-priority").value;
     return {
         ...sampleShipment,
         sku: product.sku,
         origin: product.warehouse,
-        quantity: Number.parseFloat(inputValue("scoring-quantity")),
+        quantity: Number.parseFloat(byId("carrier-quantity").value),
+        priority: isOneOf(priority, shipmentPriorities) ? priority : sampleShipment.priority,
         destination: {
             ...sampleShipment.destination,
-            country,
-            distanceKm: Number.parseFloat(inputValue("scoring-distance")),
+            country: isOneOf(country, countries) ? country : sampleShipment.destination.country,
+            distanceKm: Number.parseFloat(byId("carrier-distance").value),
         },
-        priority: pick(shipmentPriorities, selectValue("scoring-priority")) ?? sampleShipment.priority,
     };
 }
-function renderScoring() {
-    const product = sampleProducts[Number(selectValue("scoring-product"))] ?? sampleProducts[0];
-    const shipment = scoringShipment(product);
-    const carriers = sampleCarriers;
-    const validation = validateShipment(shipment);
-    const best = selectBestCarrier(carriers, shipment, product);
-    const bestEligible = selectBestEligibleCarrier(carriers, shipment, product, sampleWarehouses);
-    const cheapest = findCheapestCarrierForShipment(carriers, shipment, product);
-    const flagged = validation.valid
-        ? []
-        : [
-            element("div", "rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900", [
-                "This shipment fails the briefing's validation, and the results below are what the functions return anyway: ",
-                validation.errors.join("; "),
-                ".",
+function verdict(title, call, selection, problems) {
+    const border = selection === null ? "border-slate-200" : problems.length > 0 ? "border-amber-400" : "border-emerald-400";
+    return element("article", `grid content-start gap-1.5 rounded-lg border bg-slate-50 p-4 ${border}`, [
+        element("p", "text-xs font-bold tracking-wider text-slate-700 uppercase", [title]),
+        element("p", "text-2xl font-extrabold tracking-tight", [selection === null ? "No carrier" : selection.carrier.name]),
+        selection === null
+            ? note("null: no carrier qualifies")
+            : element("p", "flex gap-4 font-semibold tabular-nums", [
+                element("span", "", [money(selection.cost)]),
+                element("span", "", [`score ${figure(selection.score)}`]),
             ]),
-        ];
-    const pickedFailures = best === null
-        ? []
-        : Object.entries(calculateCarrierScoreBreakdown(best.carrier, shipment, product))
-            .filter(([rule, points]) => rule !== "reliability" && points === 0)
-            .map(([rule]) => scoringRuleFailure(rule, shipment));
-    const picked = best === null
-        ? [badge("null: no carrier scores 50 or more", "neutral")]
-        : [
-            definitionList([
-                ["Carrier", best.carrier.name],
-                ["Score", formatNumber(best.score)],
-                ["Cost", formatUSD(best.cost)],
-            ]),
-            ...(pickedFailures.length === 0
-                ? []
-                : [
-                    element("p", "rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950", [
-                        `${best.carrier.name} ${pickedFailures.join(" and ")}, yet the briefing's rules pick it: no scoring rule is a must-have, so a carrier that misses one can still win on cost. This is the failure plan D4 records; the pick with must-haves, beside it, leaves out every carrier that misses one (WP7).`,
-                    ]),
-                ]),
-        ];
-    show(byId("scoring-output"), [
-        ...flagged,
-        callList([
-            "scoreCarrierForShipment(carrier, shipment, product)",
-            "calculateShippingCost(shipment, product, carrier)",
-            "calculateCarrierScoreBreakdown(carrier, shipment, product)",
-            "isCarrierEligibleForShipment(carrier, shipment, product, warehouses)",
-        ]),
-        table("Each carrier's points, score and cost", ["Carrier", "Country (20)", "Weight (20)", "Priority (15)", "Fragile (15)", "Reliability", "Score", "Cost", "50 or more", "Every must-have"], carriers.map((carrier) => {
-            const breakdown = calculateCarrierScoreBreakdown(carrier, shipment, product);
-            const score = scoreCarrierForShipment(carrier, shipment, product);
-            return [
-                carrier.name,
-                formatNumber(breakdown.operatesInCountry),
-                formatNumber(breakdown.canCarryWeight),
-                formatNumber(breakdown.acceptsPriority),
-                formatNumber(breakdown.handlesFragile),
-                formatNumber(roundToTwoDecimals(breakdown.reliability)),
-                formatNumber(score),
-                formatUSD(calculateShippingCost(shipment, product, carrier)),
-                score >= 50 ? badge("Yes", "good") : badge("No", "bad"),
-                isCarrierEligibleForShipment(carrier, shipment, product, sampleWarehouses) ? badge("Yes", "good") : badge("No", "bad"),
-            ];
-        })),
-        element("div", "grid gap-4 md:grid-cols-3", [
-            element("div", "space-y-2", [
-                element("h3", "font-semibold", ["The briefing's pick"]),
-                callList(["selectBestCarrier(carriers, shipment, product)"]),
-                ...picked,
-            ]),
-            element("div", "space-y-2", [
-                element("h3", "font-semibold", ["The pick with must-haves"]),
-                callList(["selectBestEligibleCarrier(carriers, shipment, product, warehouses)"]),
-                bestEligible === null
-                    ? badge("null: no carrier has every must-have", "neutral")
-                    : definitionList([
-                        ["Carrier", bestEligible.carrier.name],
-                        ["Score", formatNumber(bestEligible.score)],
-                        ["Cost", formatUSD(bestEligible.cost)],
-                    ]),
-            ]),
-            element("div", "space-y-2", [
-                element("h3", "font-semibold", ["The cheapest, whatever its score"]),
-                callList(["findCheapestCarrierForShipment(carriers, shipment, product)"]),
-                cheapest === null
-                    ? badge("null: no carriers", "neutral")
-                    : definitionList([
-                        ["Carrier", cheapest.carrier.name],
-                        ["Score", formatNumber(cheapest.score)],
-                        ["Cost", formatUSD(cheapest.cost)],
-                    ]),
-            ]),
-        ]),
+        selection !== null && problems.length > 0
+            ? element("p", "rounded-md bg-amber-100 px-2.5 py-1.5 text-sm font-semibold text-amber-900", [
+                `${selection.carrier.name} ${problems.join(" and ")}.`,
+            ])
+            : null,
+        calls([call]),
     ]);
 }
-function setScoringDefaults() {
-    fillSelect(byId("scoring-product"), sampleProducts.map((product, index) => [String(index), productLine(product)]));
-    fillSelect(byId("scoring-country"), countries.map((country) => [country, country]));
-    fillSelect(byId("scoring-priority"), shipmentPriorities.map((priority) => [priority, priority]));
-    const sampleIndex = sampleProducts.findIndex((product) => product.sku === sampleShipment.sku);
-    byId("scoring-product").value = String(Math.max(0, sampleIndex));
-    byId("scoring-quantity").value = String(sampleShipment.quantity);
-    byId("scoring-country").value = sampleShipment.destination.country;
-    byId("scoring-distance").value = String(sampleShipment.destination.distanceKm);
-    byId("scoring-priority").value = sampleShipment.priority;
-}
-// ---------------------------------------------------------------------------------------------------
-// Reports panel
-// ---------------------------------------------------------------------------------------------------
-function reportCard(call, children) {
-    return element("article", "min-w-0 space-y-2 rounded-lg border border-slate-200 p-3", [
-        element("h3", "font-semibold", [code(call)]),
-        ...children,
-    ]);
-}
-function movementTotalsCard(movementData) {
-    if (movementData === null) {
-        return [note("Not run on the briefing's samples: they have no stored movements. Choose the mock data to run it.")];
+/** What the carrier misses: the scored rules it gets no points for, and the origin's country, which no rule scores. */
+function missedMustHaves(carrier, shipment, product) {
+    const breakdown = calculateCarrierScoreBreakdown(carrier, shipment, product);
+    const missed = Object.keys(misses)
+        .filter((rule) => breakdown[rule] === 0)
+        .map((rule) => misses[rule](shipment));
+    const origin = findShipmentOriginCountry(shipment, sampleWarehouses);
+    if (origin !== null && origin !== shipment.destination.country && !carrierOperatesInCountry(carrier, origin)) {
+        missed.unshift(`doesn't operate in ${origin}, where the shipment starts`);
     }
-    const { movementRecords, stockRecords, warehouses } = movementData;
-    const totals = calculateMovementTotals(movementRecords, stockRecords, warehouses);
-    const nameOf = new Map(warehouses.map((warehouse) => [warehouse.warehouseId, warehouse.name]));
+    return missed;
+}
+function points(value) {
+    return value === 0 ? element("span", "font-bold text-rose-800", ["0"]) : figure(value);
+}
+function renderCarriers() {
+    const product = carrierProduct();
+    const shipment = carrierShipment(product);
+    const best = selectBestCarrier(sampleCarriers, shipment, product);
+    const eligible = selectBestEligibleCarrier(sampleCarriers, shipment, product, sampleWarehouses);
+    const problems = best === null ? [] : missedMustHaves(best.carrier, shipment, product);
+    const shipmentCheck = validateShipment(shipment);
+    show(byId("carrier-output"), [
+        shipmentCheck.valid
+            ? null
+            : element("p", "rounded-md bg-rose-100 px-3 py-2 text-sm font-semibold text-rose-900", [
+                `This shipment fails validation (${shipmentCheck.errors.join("; ")}). The results show what the functions return anyway.`,
+            ]),
+        element("div", "grid gap-3 sm:grid-cols-2", [
+            verdict("The briefing's rule", "selectBestCarrier", best, problems),
+            verdict("With must-haves", "selectBestEligibleCarrier", eligible, []),
+        ]),
+        problems.length > 0
+            ? note("The briefing's rule adds up points and picks the cheapest carrier that scores 50 or more, so a carrier can miss a rule and still win on price. The pick with must-haves only considers carriers that meet every rule, then picks the cheapest.")
+            : null,
+        table("Each carrier's points, score and cost", ["Carrier", "Country", "Weight", "Priority", "Fragile", "On time", "Score", "Cost", "Every must-have"], sortCarriersByReliability(sampleCarriers, "desc").map((carrier) => {
+            const breakdown = calculateCarrierScoreBreakdown(carrier, shipment, product);
+            const meetsAll = isCarrierEligibleForShipment(carrier, shipment, product, sampleWarehouses);
+            return [
+                element("strong", "", [carrier.name]),
+                points(breakdown.operatesInCountry),
+                points(breakdown.canCarryWeight),
+                points(breakdown.acceptsPriority),
+                points(breakdown.handlesFragile),
+                figure(breakdown.reliability),
+                element("strong", "", [figure(scoreCarrierForShipment(carrier, shipment, product))]),
+                money(calculateShippingCost(shipment, product, carrier)),
+                meetsAll ? pill("Yes", "good") : pill("No", "bad"),
+            ];
+        }), [1, 2, 3, 4, 5, 6, 7]),
+        note("Points out of 20, 20, 15, 15 and 30. Carriers are listed most reliable first."),
+        calls([
+            'sortCarriersByReliability(carriers, "desc")',
+            "scoreCarrierForShipment",
+            "calculateShippingCost",
+            "isCarrierEligibleForShipment",
+        ]),
+    ]);
+}
+// ---------------------------------------------------------------------------------------------------
+// Reports
+// ---------------------------------------------------------------------------------------------------
+function tile(label, value, detail, call) {
+    return element("article", "tile", [
+        element("p", "tile-label", [label]),
+        element("p", "tile-value", [value]),
+        detail === "" ? null : note(detail),
+        calls([call]),
+    ]);
+}
+function reportBlock(title, children) {
+    return element("article", "card content-start gap-3", [element("h3", "block-title", [title]), ...children]);
+}
+function bars(entries, call) {
+    const largest = Math.max(1, ...entries.map(([, value]) => value));
     return [
-        note(`${formatNumber(movementRecords.length)} mock movements.`),
-        table("Each warehouse's movements, in units", ["Warehouse", "In", "Out", "Net"], totals.map((total) => [
-            nameOf.get(total.warehouseId) ?? total.warehouseId,
-            formatNumber(total.unitsIn),
-            formatNumber(total.unitsOut),
-            formatNumber(total.netChange),
-        ])),
-        table("Units by movement type", ["Warehouse", "Type", ...movementDirections], totals.flatMap((total) => movementTypes.map((type) => [
-            nameOf.get(total.warehouseId) ?? total.warehouseId,
-            type,
-            ...movementDirections.map((direction) => formatNumber(total.byType[type][direction])),
-        ]))),
+        element("ul", "grid gap-2", entries.map(([label, value]) => {
+            const fill = element("span", "block h-full rounded bg-teal-700", []);
+            fill.style.width = `${(value / largest) * 100}%`;
+            return element("li", "grid grid-cols-[7.5rem_minmax(0,1fr)_3.5rem] items-center gap-2.5 text-sm", [
+                element("span", "", [label]),
+                element("span", "h-2.5 overflow-hidden rounded bg-slate-100", [fill]),
+                element("span", "text-right font-semibold tabular-nums", [figure(value)]),
+            ]);
+        })),
+        calls([call]),
     ];
 }
 function renderReports() {
-    const { products, shipments } = current;
-    const topN = Number.parseInt(inputValue("reports-top"), 10);
-    const byCategory = countProductsByCategory(products);
-    const byStatus = groupShipmentsByStatus(shipments);
-    const topCarriers = findTopCarriers(shipments, topN);
-    const heaviest = findHeaviestProduct(products);
+    const { products, shipments, movements } = data;
+    const lowStock = filterLowStockProducts(products);
     const longest = findLongestShipment(shipments);
-    const warehouses = summarizeWarehouses(products);
+    const topCount = Number(byId("reports-top").value);
+    const topCarriers = findTopCarriers(shipments, topCount);
+    const summaries = summarizeWarehouses(products);
+    const firstLow = lowStock[0];
     show(byId("reports-output"), [
-        reportCard("countProductsByCategory(products)", [
-            table("Products by category", ["Category", "Products"], Object.entries(byCategory).map(([category, count]) => [category, formatNumber(count)])),
+        element("div", "grid gap-3 sm:grid-cols-2 xl:grid-cols-4", [
+            tile("Inventory value", money(calculateTotalInventoryValue(products)), plural(products.length, "product"), "calculateTotalInventoryValue"),
+            tile("At or below minimum", figure(lowStock.length), lowStock.length === 1 && firstLow !== undefined ? firstLow.sku : `of ${plural(products.length, "product")}`, "filterLowStockProducts"),
+            tile("Average distance", `${figure(calculateAverageShipmentDistance(shipments))} km`, plural(shipments.length, "shipment"), "calculateAverageShipmentDistance"),
+            tile("Longest shipment", longest === null ? "None" : `${figure(longest.destination.distanceKm)} km`, longest === null ? "" : `${longest.id} to ${longest.destination.city}`, "findLongestShipment"),
         ]),
-        reportCard("groupShipmentsByStatus(shipments)", [
-            table("Shipments by status", ["Status", "Shipments"], Object.entries(byStatus).map(([status, group]) => [status, formatNumber(group.length)])),
+        element("div", "grid gap-3 md:grid-cols-2", [
+            reportBlock("Products by category", bars(Object.entries(countProductsByCategory(products)), "countProductsByCategory")),
+            reportBlock("Shipments by status", bars(Object.entries(groupShipmentsByStatus(shipments)).map(([status, list]) => [status, list.length]), "groupShipmentsByStatus")),
         ]),
-        reportCard("calculateTotalInventoryValue(products)", [element("p", "text-lg font-semibold", [formatUSD(calculateTotalInventoryValue(products))])]),
-        reportCard("calculateAverageShipmentDistance(shipments)", [
-            element("p", "text-lg font-semibold", [`${formatNumber(calculateAverageShipmentDistance(shipments))} km`]),
+        element("div", "grid gap-3 md:grid-cols-2", [
+            reportBlock("Each warehouse", [
+                table("Each warehouse", ["Warehouse", "Products", "Units", "Value", "Low"], warehouseLocations.map((warehouse) => {
+                    const summary = summaries[warehouse];
+                    return [
+                        warehouse,
+                        figure(summary.productCount),
+                        figure(summary.totalUnits),
+                        money(summary.inventoryValueUSD),
+                        figure(summary.lowStockCount),
+                    ];
+                }), [1, 2, 3, 4]),
+                calls(["summarizeWarehouses"]),
+            ]),
+            reportBlock("Most used carriers", [
+                topCarriers.length === 0
+                    ? notFound("[]: no shipment here has a carrier yet")
+                    : table("Most used carriers", ["Carrier", "Shipments"], topCarriers.map((entry) => [entry.carrier, figure(entry.count)]), [1]),
+                calls([`findTopCarriers(shipments, ${topCount})`]),
+            ]),
         ]),
-        reportCard(`findTopCarriers(shipments, ${Number.isNaN(topN) ? "NaN" : topN})`, [
-            topCarriers.length === 0
-                ? note("[]: no shipment here has a carrier, or the number asked for is under 1.")
-                : table("Top carriers", ["Carrier", "Shipments"], topCarriers.map(({ carrier, count }) => [carrier, formatNumber(count)])),
-        ]),
-        reportCard("findHeaviestProduct(products)", [
-            heaviest === null ? note("null: no products.") : note(`${heaviest.sku}, ${formatNumber(heaviest.weightKg)} kg (${heaviest.warehouse})`),
-        ]),
-        reportCard("findLongestShipment(shipments)", [
-            longest === null
-                ? note("null: no shipments.")
-                : note(`${longest.id}, ${formatNumber(longest.destination.distanceKm)} km to ${longest.destination.city}`),
-        ]),
-        reportCard("summarizeWarehouses(products)", [
-            table("Each warehouse's stock", ["Warehouse", "Products", "Units", "Value", "Low stock"], Object.entries(warehouses).map(([warehouse, summary]) => [
-                warehouse,
-                formatNumber(summary.productCount),
-                formatNumber(summary.totalUnits),
-                formatUSD(summary.inventoryValueUSD),
-                formatNumber(summary.lowStockCount),
-            ])),
-        ]),
-        reportCard("calculateMovementTotals(movementRecords, stockRecords, warehouses)", movementTotalsCard(current.movementData)),
+        movements === null
+            ? note("Stock movements need stored movement records, which the briefing's samples don't have. Switch to mock data to see that report.")
+            : movementReport(movements),
     ]);
 }
-const validationSamples = [
+function movementReport(movements) {
+    const names = new Map(movements.warehouses.map((warehouse) => [warehouse.warehouseId, warehouse.name]));
+    const totals = calculateMovementTotals(movements.movementRecords, movements.stockRecords, movements.warehouses);
+    return reportBlock("Stock movements", [
+        table("Stock movements", ["Warehouse", "In", "Out", "Net", ...movementTypes.map((type) => `${type} in / out`)], totals.map((total) => [
+            names.get(total.warehouseId) ?? total.warehouseId,
+            figure(total.unitsIn),
+            figure(total.unitsOut),
+            figure(total.netChange),
+            ...movementTypes.map((type) => `${figure(total.byType[type].In)} / ${figure(total.byType[type].Out)}`),
+        ]), [1, 2, 3, 4, 5, 6, 7]),
+        calls(["calculateMovementTotals"]),
+    ]);
+}
+const recordSamples = [
     ...sampleProducts.map((product) => ({ kind: "product", label: `Product ${product.sku}`, record: product })),
     { kind: "shipment", label: `Shipment ${sampleShipment.id}`, record: sampleShipment },
     ...sampleCarriers.map((carrier) => ({ kind: "carrier", label: `Carrier ${carrier.name}`, record: carrier })),
 ];
-function messageList(label, messages) {
-    return messages.length === 0
-        ? [note(`${label}: []`)]
-        : [
-            note(`${label}:`),
-            element("ul", "list-disc space-y-1 pl-5 text-sm text-slate-800", messages.map((message) => element("li", "", [message]))),
-        ];
+function withNested(record, field, change) {
+    const nested = record[field];
+    return { ...record, [field]: { ...(typeof nested === "object" && nested !== null ? nested : {}), ...change } };
 }
-function validationCard(call, result) {
-    return element("article", "min-w-0 space-y-2 rounded-lg border border-slate-200 p-3", [
-        element("h3", "font-semibold", [code(call)]),
-        result.valid ? badge("valid: true", "good") : badge("valid: false", "bad"),
-        ...messageList("errors", result.errors),
-        ...("warnings" in result ? messageList("warnings", result.warnings) : []),
+const breakers = {
+    product: [
+        ["Weight 0 kg", (record) => ({ ...record, weightKg: 0 })],
+        ["Empty SKU", (record) => ({ ...record, sku: "" })],
+        ["Stock −3", (record) => ({ ...record, stockQuantity: -3 })],
+        ["Height 250 cm", (record) => withNested(record, "dimensions", { heightCm: 250 })],
+    ],
+    shipment: [
+        ["Quantity 0", (record) => ({ ...record, quantity: 0 })],
+        ["Declared value 0", (record) => ({ ...record, declaredValueUSD: 0 })],
+        ["Distance −5 km", (record) => withNested(record, "destination", { distanceKm: -5 })],
+        [
+            "No destination",
+            (record) => {
+                const { destination: _left, ...rest } = record;
+                return rest;
+            },
+        ],
+    ],
+    carrier: [
+        ["On time 120%", (record) => ({ ...record, onTimeRate: 120 })],
+        ["No countries", (record) => ({ ...record, operatesIn: [] })],
+        ["Base rate −1", (record) => ({ ...record, baseRateUSD: -1 })],
+        ["Max weight 0 kg", (record) => ({ ...record, maxWeightKg: 0 })],
+    ],
+};
+const validators = {
+    product: {
+        briefing: validateProduct,
+        input: validateProductInput,
+        shape: productShape,
+        briefingCall: "validateProduct(record)",
+        inputCall: "validateProductInput(record)",
+    },
+    shipment: {
+        briefing: validateShipment,
+        input: validateShipmentInput,
+        shape: shipmentShape,
+        briefingCall: "validateShipment(record)",
+        inputCall: "validateShipmentInput(record)",
+    },
+    carrier: {
+        briefing: validateCarrier,
+        input: validateCarrierInput,
+        shape: carrierShape,
+        briefingCall: "validateCarrier(record)",
+        inputCall: "validateCarrierInput(record)",
+    },
+};
+function currentSample() {
+    const chosen = recordSamples[Number(byId("validation-record").value)];
+    return chosen ?? recordSamples[0];
+}
+function loadRecord(record) {
+    byId("validation-json").value = JSON.stringify(record, null, 2);
+    renderValidation();
+}
+function renderBreakers() {
+    const sample = currentSample();
+    show(byId("validation-break"), breakers[sample.kind].map(([label, change]) => {
+        const button = element("button", "button-quiet", [label]);
+        button.type = "button";
+        button.addEventListener("click", () => {
+            loadRecord(change(JSON.parse(JSON.stringify(sample.record))));
+        });
+        return button;
+    }));
+}
+function parseRecord(text, kind) {
+    switch (kind) {
+        case "product":
+            return parseRecordInput(text, "product");
+        case "shipment":
+            return parseRecordInput(text, "shipment");
+        case "carrier":
+            return parseRecordInput(text, "carrier");
+    }
+}
+function messages(list, className) {
+    return element("ul", `grid list-disc gap-1 pl-5 text-sm ${className}`, list.map((message) => element("li", "", [message])));
+}
+function renderValidation() {
+    const sample = currentSample();
+    const check = validators[sample.kind];
+    const parsed = parseRecord(byId("validation-json").value, sample.kind);
+    if (!parsed.ok) {
+        show(byId("validation-output"), [
+            element("div", "grid gap-2 rounded-lg bg-rose-100 p-4 text-rose-900", [
+                element("p", "text-lg font-extrabold", ["Not readable as JSON"]),
+                element("p", "text-sm", [parsed.error]),
+            ]),
+        ]);
+        return;
+    }
+    const input = check.input(parsed.record);
+    if (checkShape(parsed.record, check.shape, sample.kind).errors.length > 0) {
+        show(byId("validation-output"), [
+            element("div", "grid gap-2 rounded-lg bg-rose-100 p-4 text-rose-900", [
+                element("p", "text-lg font-extrabold", [`Not a complete ${sample.kind}`]),
+                messages(input.errors, ""),
+                note("The briefing's validator takes a complete record, so the input validator checks the shape first."),
+                calls([check.inputCall]),
+            ]),
+        ]);
+        return;
+    }
+    const briefing = check.briefing(parsed.record);
+    const sameProblems = input.errors.every((error) => briefing.errors.includes(error));
+    show(byId("validation-output"), [
+        element("div", `grid gap-2 rounded-lg p-4 ${briefing.valid ? "bg-emerald-100 text-emerald-900" : "bg-rose-100 text-rose-900"}`, [
+            element("p", "text-lg font-extrabold", [
+                briefing.valid ? "Passes the briefing's rules" : `Fails ${plural(briefing.errors.length, "briefing rule")}`,
+            ]),
+            briefing.errors.length > 0 ? messages(briefing.errors, "") : null,
+            calls([check.briefingCall]),
+        ]),
+        element("div", "grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-4", [
+            element("p", "font-bold", [
+                input.valid ? "The strict check passes too" : `The strict check: ${plural(input.errors.length, "problem")}`,
+            ]),
+            !input.valid && !sameProblems ? messages(input.errors, "text-rose-900") : null,
+            !input.valid && sameProblems ? note("The same problems as above.") : null,
+            input.warnings.length > 0
+                ? messages(input.warnings.map((warning) => `Warning: ${warning}`), "text-amber-900")
+                : null,
+            note("It also checks the record's shape, finite numbers, text patterns and real dates, and never throws."),
+            calls([check.inputCall]),
+        ]),
     ]);
 }
-/**
- * The briefing's and the strict validators take a typed record, so they run only once its shape passes
- * (WP8 R4: validate the input first, then use it as typed).
- */
-function typedCards(shapeErrors, calls, cards) {
-    return shapeErrors.length === 0
-        ? cards()
-        : [note(`${calls} take a typed record, so they run once its shape passes the input validator.`)];
-}
-function validateText(kind, text) {
-    if (kind === "product") {
-        const parsed = parseRecordInput(text, "product");
-        if (!parsed.ok) {
-            return [parseError(parsed.error)];
-        }
-        const record = parsed.record;
-        return [
-            validationCard("validateProductInput(record)", validateProductInput(record)),
-            ...typedCards(checkShape(record, productShape, "product").errors, "validateProduct and validateProductStrict", () => [
-                validationCard("validateProduct(record)", validateProduct(record)),
-                validationCard("validateProductStrict(record)", validateProductStrict(record)),
-            ]),
-        ];
-    }
-    if (kind === "shipment") {
-        const parsed = parseRecordInput(text, "shipment");
-        if (!parsed.ok) {
-            return [parseError(parsed.error)];
-        }
-        const record = parsed.record;
-        return [
-            validationCard("validateShipmentInput(record)", validateShipmentInput(record)),
-            ...typedCards(checkShape(record, shipmentShape, "shipment").errors, "validateShipment and validateShipmentStrict", () => [
-                validationCard("validateShipment(record)", validateShipment(record)),
-                validationCard("validateShipmentStrict(record)", validateShipmentStrict(record)),
-            ]),
-        ];
-    }
-    const parsed = parseRecordInput(text, "carrier");
-    if (!parsed.ok) {
-        return [parseError(parsed.error)];
-    }
-    const record = parsed.record;
-    return [
-        validationCard("validateCarrierInput(record)", validateCarrierInput(record)),
-        ...typedCards(checkShape(record, carrierShape, "carrier").errors, "validateCarrier and validateCarrierStrict", () => [
-            validationCard("validateCarrier(record)", validateCarrier(record)),
-            validationCard("validateCarrierStrict(record)", validateCarrierStrict(record)),
+// ---------------------------------------------------------------------------------------------------
+// Core cases
+// ---------------------------------------------------------------------------------------------------
+function renderCoreCases() {
+    const results = runCoreCases(coreCases);
+    const passed = results.filter((result) => result.passed).length;
+    show(byId("core-cases-summary"), [
+        element("strong", passed === results.length ? "text-emerald-800" : "text-rose-800", [
+            `${passed} of ${results.length} pass`,
         ]),
-    ];
-}
-function parseError(message) {
-    return element("p", "rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900", [message]);
-}
-function selectedValidationSample() {
-    return validationSamples[Number(selectValue("validations-sample"))] ?? validationSamples[0];
-}
-function renderValidations() {
-    const sample = selectedValidationSample();
-    const text = byId("validations-json").value;
-    show(byId("validations-output"), validateText(sample.kind, text));
-}
-function loadValidationSample() {
-    byId("validations-json").value = JSON.stringify(selectedValidationSample().record, null, 2);
-    renderValidations();
-}
-function wireValidations() {
-    fillSelect(byId("validations-sample"), validationSamples.map((sample, index) => [String(index), sample.label]));
-    byId("validations-sample").addEventListener("change", loadValidationSample);
-    byId("validations-form").addEventListener("submit", (event) => {
-        event.preventDefault();
-        renderValidations();
-    });
-    loadValidationSample();
+        " in this browser, on the briefing's sample data. Each expected result comes from the briefing or a hand calculation, never from running the code.",
+    ]);
+    const columns = "md:grid md:grid-cols-[4.5rem_7rem_minmax(0,1fr)_minmax(0,13rem)_minmax(0,13rem)] md:gap-3";
+    const header = element("li", `hidden border-b border-slate-200 pb-2 text-xs font-bold text-slate-700 ${columns}`, ["Result", "Area", "Case", "Expected", "Got"].map((label) => element("span", "", [label])));
+    header.setAttribute("aria-hidden", "true");
+    show(byId("core-cases-output"), [
+        element("ol", "grid", [
+            header,
+            ...results.map((result) => element("li", `grid gap-1 border-b border-slate-100 py-3 last:border-b-0 md:items-start ${columns} ${result.passed ? "" : "bg-rose-50"}`, [
+                element("span", "", [result.passed ? pill("Pass", "good") : pill("Fail", "bad")]),
+                element("span", "text-xs font-bold tracking-wide text-slate-700 uppercase md:pt-0.5", [result.coreCase.area]),
+                element("div", "grid min-w-0 gap-0.5", [
+                    element("p", "font-semibold", [result.coreCase.behaviour]),
+                    element("code", "font-mono text-xs text-slate-700 wrap-anywhere", [result.coreCase.call]),
+                ]),
+                element("p", "min-w-0 font-mono text-xs wrap-anywhere md:pt-1", [
+                    element("span", "font-sans font-semibold text-slate-700 md:sr-only", ["Expected "]),
+                    result.coreCase.expected,
+                ]),
+                element("p", "min-w-0 font-mono text-xs wrap-anywhere md:pt-1", [
+                    element("span", "font-sans font-semibold text-slate-700 md:sr-only", ["Got "]),
+                    result.actual,
+                ]),
+            ])),
+        ]),
+    ]);
 }
 // ---------------------------------------------------------------------------------------------------
-// Search comparison panel (X5)
+// Under the hood: the search methods timed
 // ---------------------------------------------------------------------------------------------------
+const lookupCount = 1000;
 const timingRuns = 5;
-const searchMethodLabels = {
-    linear: { name: "Linear search", functions: "linearSearch", preparation: "None" },
-    binary: { name: "Binary search", functions: "binarySearchBy", preparation: "Sort a copy by SKU (sortBy)" },
-    map: { name: "Map lookup", functions: "Map.get", preparation: "Build the Map (indexBy)" },
-};
-/** Lets the browser paint the status line before the long, blocking timing run starts. */
-function nextPaint() {
-    return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const methodNames = { linear: "Linear search", binary: "Binary search, on a sorted copy", map: "Map, built once" };
+/** A time in the unit asked for, or a note when it was too short for the browser's clock to see. */
+function duration(milliseconds, unit, perMillisecond) {
+    if (milliseconds === 0) {
+        return "Too fast to measure";
+    }
+    const value = milliseconds * perMillisecond;
+    return `${value < 10 ? value.toFixed(2) : figure(value)} ${unit}`;
+}
+function mapSetupMs(timings) {
+    return timings.find((timing) => timing.method === "map")?.preparationMs ?? 0;
 }
 async function runTiming() {
-    const button = byId("timing-form").querySelector("button");
+    const button = byId("timing-run");
     const status = byId("timing-status");
-    const itemCount = Number(selectValue("timing-size"));
-    const lookupCount = Number(selectValue("timing-lookups"));
-    if (button !== null) {
-        button.disabled = true;
-    }
-    status.textContent = `Building ${itemCount.toLocaleString("en-US")} mock items and timing ${lookupCount.toLocaleString("en-US")} lookups…`;
-    await nextPaint();
-    const { products } = createMockData({ seed: mockSeed, itemCount, shipmentCount: 0 });
-    const wantedSkus = pickLookupSkus(products, lookupCount, mockSeed);
-    const comparison = compareSearchMethods(products, wantedSkus, { now: () => performance.now(), runs: timingRuns });
-    show(byId("timing-output"), [
-        table(`Finding ${comparison.lookupCount.toLocaleString("en-US")} SKUs among ${comparison.productCount.toLocaleString("en-US")} mock products`, ["Method", "Each lookup", "Done once first", "Time once first", "Time per lookup", "Found"], comparison.timings.map((timing) => {
-            const label = searchMethodLabels[timing.method];
-            return [
-                label.name,
-                code(label.functions),
-                label.preparation,
-                timing.method === "linear" ? "—" : formatMilliseconds(timing.preparationMs),
-                formatMicroseconds(timing.perLookupMs),
-                formatNumber(timing.foundCount),
-            ];
-        })),
-        definitionList([
-            ["All three found the same products", comparison.allAgree ? badge("Yes", "good") : badge("No", "bad")],
-            [
-                "The Map pays for its building after",
-                comparison.mapBreakEvenLookups === null
-                    ? "Never in this run: its lookups were not faster"
-                    : `${comparison.mapBreakEvenLookups.toLocaleString("en-US")} lookups`,
-            ],
-        ]),
-        note(`Each figure is the median of ${timingRuns} runs, after one run to warm up. Timings vary by browser and machine, so compare the rows with one another. A browser's clock can be coarse, about 0.1 ms, so a very fast total can show as 0.`),
-    ]);
-    status.textContent = `Done: ${comparison.productCount.toLocaleString("en-US")} products, ${comparison.lookupCount.toLocaleString("en-US")} lookups.`;
-    if (button !== null) {
-        button.disabled = false;
-    }
-}
-function wireTiming() {
-    byId("timing-form").addEventListener("submit", (event) => {
-        event.preventDefault();
-        void runTiming();
+    button.disabled = true;
+    status.textContent = "Timing…";
+    // Let the browser paint the status before the timing holds the page.
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const { products } = createMockData({ seed, itemCount: Number(byId("timing-size").value), shipmentCount: 0 });
+    const comparison = compareSearchMethods(products, pickLookupSkus(products, lookupCount, seed), {
+        now: () => performance.now(),
+        runs: timingRuns,
     });
+    show(byId("timing-output"), [
+        table("Search methods timed", ["Method", "Setup, once", "Per lookup", "Found"], comparison.timings.map((timing) => [
+            methodNames[timing.method],
+            timing.method === "linear" ? "None" : duration(timing.preparationMs, "ms", 1),
+            duration(timing.perLookupMs, "µs", 1000),
+            figure(timing.foundCount),
+        ]), [1, 2, 3]),
+        note(`${figure(lookupCount)} lookups among ${plural(comparison.productCount, "mock product")}, the median of ${timingRuns} runs.` +
+            (comparison.mapBreakEvenLookups === null || mapSetupMs(comparison.timings) === 0
+                ? ""
+                : ` The Map pays for its setup after ${plural(comparison.mapBreakEvenLookups, "lookup")}.`)),
+        calls(["compareSearchMethods", "linearSearch", "binarySearchBy", "indexBy"]),
+    ]);
+    status.textContent = "";
+    button.disabled = false;
+}
+// ---------------------------------------------------------------------------------------------------
+// The section bar: marks the section on screen
+// ---------------------------------------------------------------------------------------------------
+function followSections() {
+    const links = [...document.querySelectorAll(".section-link")];
+    const visible = new Set();
+    const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+            if (entry.isIntersecting) {
+                visible.add(entry.target.id);
+            }
+            else {
+                visible.delete(entry.target.id);
+            }
+        }
+        const current = links.find((link) => visible.has(link.hash.slice(1)));
+        for (const link of links) {
+            link.setAttribute("aria-current", String(link === current));
+        }
+    }, { rootMargin: "-64px 0px -55% 0px" });
+    for (const link of links) {
+        const section = document.getElementById(link.hash.slice(1));
+        if (section !== null) {
+            observer.observe(section);
+        }
+    }
 }
 // ---------------------------------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------------------------------
-function renderDataPanels() {
-    renderData();
-    renderProducts();
-    renderCarriers();
-    renderSkuSearch();
-    renderShipmentSearch();
-    renderWeightSearch();
+function renderData() {
+    renderInventory();
+    renderLookups();
     renderReports();
 }
 function start() {
-    fillSelect(byId("products-warehouse"), [["", "Any warehouse"], ...warehouseLocations.map((location) => [location, location])]);
-    fillSelect(byId("products-category"), [["", "Any category"], ...productCategories.map((category) => [category, category])]);
-    setSearchDefaults();
-    setScoringDefaults();
-    byId("data-form").addEventListener("change", () => {
-        current = new FormData(byId("data-form")).get("source") === "mock" ? mockData() : samples;
-        setSearchDefaults();
-        renderDataPanels();
+    fillSelect(byId("inventory-warehouse"), [["", "Any warehouse"], ...warehouseLocations.map((name) => [name, name])]);
+    fillSelect(byId("inventory-category"), [["", "Any category"], ...productCategories.map((name) => [name, name])]);
+    fillSelect(byId("carrier-product"), sampleProducts.map((product, index) => [String(index), product.name]), "1");
+    fillSelect(byId("carrier-country"), countries.map((name) => [name, name]), sampleShipment.destination.country);
+    fillSelect(byId("carrier-priority"), shipmentPriorities.map((name) => [name, name]), sampleShipment.priority);
+    byId("carrier-quantity").value = String(sampleShipment.quantity);
+    byId("carrier-distance").value = String(sampleShipment.destination.distanceKm);
+    fillSelect(byId("validation-record"), recordSamples.map((sample, index) => [String(index), sample.label]), "0");
+    setLookupDefaults();
+    for (const radio of document.querySelectorAll("input[name=source]")) {
+        radio.addEventListener("change", () => {
+            data = radio.value === "mock" ? mockData() : samples;
+            setLookupDefaults();
+            renderData();
+        });
+    }
+    for (const id of ["inventory-warehouse", "inventory-category", "inventory-low", "inventory-sort"]) {
+        byId(id).addEventListener("change", renderInventory);
+    }
+    for (const id of ["lookup-sku", "lookup-shipment", "lookup-weight"]) {
+        byId(id).addEventListener("input", renderLookups);
+    }
+    byId("carrier-form").addEventListener("input", renderCarriers);
+    byId("carrier-form").addEventListener("submit", (event) => event.preventDefault());
+    byId("reports-top").addEventListener("change", renderReports);
+    byId("validation-record").addEventListener("change", () => {
+        renderBreakers();
+        loadRecord(currentSample().record);
     });
-    wire("products-form", renderProducts);
-    wire("carriers-form", renderCarriers);
-    wire("search-sku-form", renderSkuSearch, []);
-    wire("search-shipment-form", renderShipmentSearch, []);
-    wire("search-weight-form", renderWeightSearch, []);
-    wire("scoring-form", renderScoring, ["change", "input"]);
-    wire("reports-form", renderReports, ["change", "input"]);
+    byId("validation-json").addEventListener("input", renderValidation);
+    byId("validation-reset").addEventListener("click", () => loadRecord(currentSample().record));
+    byId("timing-run").addEventListener("click", () => void runTiming());
     renderData();
-    wireValidations();
-    wireTiming();
+    renderCarriers();
+    renderBreakers();
+    loadRecord(currentSample().record);
+    renderCoreCases();
+    followSections();
 }
 start();

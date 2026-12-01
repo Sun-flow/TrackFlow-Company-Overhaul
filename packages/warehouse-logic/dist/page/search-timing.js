@@ -30,7 +30,7 @@ export function pickLookupSkus(products, count, seed) {
     return Array.from({ length: Math.max(0, Math.floor(count)) }, () => products[Math.floor(random() * products.length)].sku);
 }
 /** The median time of `runs` runs of `work`, after one run to warm up. */
-function medianDuration(work, options) {
+export function medianDuration(work, options) {
     work();
     const durations = [];
     for (let run = 0; run < Math.max(1, Math.floor(options.runs)); run += 1) {

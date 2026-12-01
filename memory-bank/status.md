@@ -7,42 +7,42 @@ work file, not here.
 
 Current milestone: Milestone 2, a TypeScript logic layer. Its brief, plan, definition of done and ERD
 are in `docs/milestones/milestone-2/` and `packages/warehouse-logic/docs/`, agreed by mae and reviewed.
-WP1 to WP9 are built, and Milestone 2 is done, waiting for mae's review and its `Milestone-2` branch
-(2026-11-20). Milestone 1, the public website, is finished.
+WP1 to WP9 are built and Milestone 2 is done; the clean-up mae approved gave it a one-page test page
+and one API reference (2026-12-01). It waits for its `Milestone-2` branch. Milestone 1, the public
+website, is finished.
 
 ## Works
 
 - The public website serves its four pages (landing, About, information-request form, placeholder
-  privacy policy): `npx --yes http-server uis/website -p 3000 -c-1`. (2026-11-13)
-- The form's rules pass 481 tests: `(cd uis/website && pnpm test)`. (2026-11-20)
+  privacy policy): `npx --yes http-server uis/website -p 3000 -c-1`. (2026-12-01)
+- The form's rules pass 481 tests: `(cd uis/website && pnpm test)`. (2026-12-01)
 - Every page, the logic test page included, is clean in a browser at four widths, with no console
-  errors, sideways scroll or axe-core violations: `python3 scripts/site-check.py`. (2026-11-20)
+  errors, sideways scroll or axe-core violations: `python3 scripts/site-check.py`. (2026-12-01)
 - The committed stylesheet matches its source: `(cd uis/website && pnpm build)` changes nothing.
-  (2026-11-13)
+  (2026-12-01)
 - The live site at https://sun-flow.github.io/TrackFlow-Company-Overhaul/ serves the same home page as
   `production`; its last deploy, for pull request #25, succeeded. (2026-11-13)
-- The warehouse logic's types check and its 2071 tests pass, WP1 to WP9:
-  `(cd packages/warehouse-logic && pnpm typecheck && pnpm test)`. (2026-11-20)
+- The warehouse logic's types check and its 2128 tests pass:
+  `(cd packages/warehouse-logic && pnpm typecheck && pnpm test)`. (2026-12-01)
 - `pnpm demo` prints each briefing function on the samples, and the test page works from a fresh
   clone: `npx --yes http-server packages/warehouse-logic -p 3000 -c-1`, then `/src/index.html`.
-  (2026-11-20)
+  (2026-12-01)
 - The testing kit (0.5.0) is installed: its files match `.claude/testing-kit/manifest.json` except the
   hand-edited workflow, rules and guide (`docs/decisions.md`). Its required check runs both test sets
   and the package's typecheck; its hooks protect only tests `production` has. (2026-11-19)
 - `production` is protected: a ruleset requires the testing kit's `all-green` check and, since
   2026-11-18, `checks / suite` before a merge (mae; not checked from a session). (2026-11-18)
 - The `Milestone-1` branch, for grading, points at the end of Milestone 1, the merge of pull request
-  #24: `git ls-remote origin Milestone-1` prints 34e5069. (2026-11-13)
+  #24: `git ls-remote origin Milestone-1` prints 34e5069. (2026-12-01)
 - All 39 items of Milestone 1's definition of done are rated done:
-  `grep -A9 '^## Summary' docs/milestones/milestone-1/definition-of-done.md`. (2026-11-13)
+  `grep -A9 '^## Summary' docs/milestones/milestone-1/definition-of-done.md`. (2026-12-01)
 - The briefing's validators enforce its 14 rules; beside them, mae's departures add strict rules,
   movement rules and input validators that never throw: `node --test "tests/validations*.test.ts"` in
   the package. (2026-11-19)
 
 ## Next
 
-1. mae reviews WP9 (integration and QA) and creates the `Milestone-2` branch at its merge.
-   (2026-11-20)
+1. mae creates the `Milestone-2` branch at the clean-up's merge. (2026-12-01)
 
 ## Known problems
 

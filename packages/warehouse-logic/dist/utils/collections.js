@@ -93,7 +93,7 @@ function collectGroups(entries, keyOf, allKeys) {
 /**
  * groupBy with a list of keys, which also flags data that is off the list: the same groups, and a
  * warning for each key not on the list, in the order first seen, saying how many entries were kept
- * under it (Q29). Nothing is dropped and nothing throws, so a caller can go on and still show what
+ * under it. Nothing is dropped and nothing throws, so a caller can go on and still show what
  * was wrong. Clean data gives no warnings.
  */
 export function groupByListedKeys(entries, keyOf, allKeys) {
@@ -116,7 +116,7 @@ function unlistedKeyWarning(key, entryCount) {
 // ---------------------------------------------------------------------------------------------------
 /**
  * The briefing's low-stock rule: stock at or below the product's threshold. It reads only those two
- * numbers, so a stock record can be checked too (I5).
+ * numbers, so a stock record can be checked too.
  */
 export function isLowStock(product) {
     return product.stockQuantity <= product.minStockThreshold;

@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------------------------------
 /**
  * Upper-cases a SKU. Stored keys are upper case, so a SKU is normalized once, when a key is built, and
- * the SKU searches compare in this form. views.ts passes on this same function (P1).
+ * the SKU searches compare in this form. views.ts passes on this same function.
  */
 export function normalizeSku(sku) {
     return sku.toUpperCase();
@@ -27,7 +27,7 @@ export function linearSearch(items, passes) {
  * Binary search: the index of an item whose key equals `target`, or -1 when none does.
  * `sortedItems` must already be sorted by `keyOf`, ascending; on any other order the result is
  * meaningless. Each step halves what is left, so it reads at most floor(log2 n) + 1 keys. When several
- * items share the key, the index is of one of them, not necessarily the first (Q9).
+ * items share the key, the index is of one of them, not necessarily the first.
  */
 export function binarySearchBy(sortedItems, target, keyOf) {
     let low = 0;
@@ -53,7 +53,7 @@ export function binarySearchBy(sortedItems, target, keyOf) {
  * Whether `items` is sorted by `keyOf`, ascending, as binarySearchBy needs: every key at most the
  * next, so equal keys side by side are fine. Text compares by character code, as in binarySearchBy.
  * An empty or one-item list is sorted, but a NaN key anywhere makes it false, since binary search
- * cannot place NaN. Reads up to n - 1 pairs, so check a list once before many searches (P2).
+ * cannot place NaN. Reads up to n - 1 pairs, so check a list once before many searches.
  */
 export function isSortedBy(items, keyOf) {
     let previous;
@@ -93,18 +93,18 @@ function hasSku(sku) {
 }
 /**
  * Linear search for a product by SKU, ignoring case on both sides; only case is ignored. A SKU stocked
- * in two warehouses is two products, and the first one listed is returned (Q10). Null when none matches.
+ * in two warehouses is two products, and the first one listed is returned. Null when none matches.
  */
 export function findProductBySKU(products, sku) {
     return linearSearch(products, hasSku(sku));
 }
-/** Linear search for a shipment by id, matched exactly, case included (Q7). Null when none matches. */
+/** Linear search for a shipment by id, matched exactly, case included. Null when none matches. */
 export function findShipmentById(shipments, id) {
     return linearSearch(shipments, (shipment) => shipment.id === id);
 }
 /**
  * Binary search for a product of `targetWeight` kg in products already sorted by weight, ascending.
- * Returns its index, or -1. With several products of that weight, any one of their indexes (Q9).
+ * Returns its index, or -1. With several products of that weight, any one of their indexes.
  */
 export function binarySearchProductByWeight(sortedProducts, targetWeight) {
     return binarySearchBy(sortedProducts, targetWeight, (product) => product.weightKg);

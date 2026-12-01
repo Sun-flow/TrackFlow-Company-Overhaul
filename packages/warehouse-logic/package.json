@@ -5,6 +5,13 @@
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "description": "TrackFlow's warehouse and carrier logic layer: typed, pure TypeScript functions over the Milestone 2 data model",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "node": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "engines": {
     "node": ">=22.18.0"
   },

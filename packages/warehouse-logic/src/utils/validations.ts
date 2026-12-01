@@ -1,5 +1,5 @@
 // The briefing's validations ("Validation Rules" under Product, Shipment and Carrier, and "Required
-// Functions", 5): exactly its 14 rules, and nothing more (plan D7). docs/validation-rules.md tables
+// Functions", 5): exactly its 14 rules, and nothing more. docs/validation-rules.md tables
 // each rule and its error message.
 //
 // Small generic checks sit underneath; each entity's rules list one outcome per check, and a
@@ -9,8 +9,8 @@
 // validators beside the brief's"): the same rules plus finite numbers and a pattern for each text
 // field, one message per field. The brief's validators are unchanged by them.
 //
-// Last, the improvements mae approved on 2026-11-19 from WP8's review (docs/validation-review.md,
-// "mae's answers"): whole units, no SKU ending in a warehouse id, a country on its list, rules for
+// Last, the further rules mae approved on 2026-11-19 (docs/decisions.md, the two entries on validation
+// improvements of that day): whole units, no SKU ending in a warehouse id, a country on its list, rules for
 // movements and stored movements, and input validators for untyped data that never throw.
 import type {
   Carrier,
@@ -92,7 +92,7 @@ export function toValidationResult(errors: string[]): ValidationResult {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// The briefing's rules, one outcome per field checked (Q28), in the briefing's order
+// The briefing's rules, one outcome per field checked, in the briefing's order
 // ---------------------------------------------------------------------------------------------------
 
 const dimensionNames = [
@@ -215,7 +215,7 @@ export function cleanSku(raw: string): string | null {
 const codePattern = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
 const cleanNamePattern = /^[^\s\p{Cc}]([^\p{Cc}]*[^\s\p{Cc}])?$/u;
 const cityNamePattern = /^\p{L}[\p{L}\p{M} .'-]*\p{L}$/u;
-/** A warehouse id at the end of a value: a hyphen, `WH-`, then one group (Q13: `WH-LA`, `WH-ZGZ`). */
+/** A warehouse id at the end of a value: a hyphen, `WH-`, then one group, as in `WH-LA` and `WH-ZGZ`. */
 const warehouseIdEnding = /-WH-[A-Z0-9]+$/;
 
 /** Each country's postal code format, with the words its error message uses. */
@@ -270,12 +270,12 @@ export function isWholeNumber(value: number): boolean {
   return Number.isInteger(value);
 }
 
-/** An amount with no fraction of a cent (R8): the shared rounder leaves it as it is. 19.99 is; 19.999 isn't. */
+/** An amount with no fraction of a cent: the shared rounder leaves it as it is. 19.99 is; 19.999 isn't. */
 export function isInWholeCents(value: number): boolean {
   return Number.isFinite(value) && roundToTwoDecimals(value) === value;
 }
 
-/** The warehouse id a value ends in, such as `-WH-LA`, by the format of Q13; `null` when none. */
+/** The warehouse id a value ends in, such as `-WH-LA`; `null` when none. */
 export function warehouseIdEndingOf(value: string): string | null {
   return warehouseIdEnding.exec(value)?.[0] ?? null;
 }
@@ -314,14 +314,14 @@ function finiteRule(field: string, value: number, rule: () => RuleOutcome): Rule
     : `${field} must be a finite number (got ${formatValue(value)})`;
 }
 
-/** A count of units (R5): finite, then whole, then its own rule. */
+/** A count of units: finite, then whole, then its own rule. */
 function countRule(field: string, value: number, rule: () => RuleOutcome): RuleOutcome {
   return finiteRule(field, value, () =>
     isWholeNumber(value) ? rule() : mustBe(field, "a whole number", value),
   );
 }
 
-/** An amount of money (R8): finite, then whole cents, then its own rule. */
+/** An amount of money: finite, then whole cents, then its own rule. */
 function moneyRule(field: string, value: number, rule: () => RuleOutcome): RuleOutcome {
   return finiteRule(field, value, () =>
     isInWholeCents(value) ? rule() : mustBe(field, "in whole cents", value),
@@ -329,7 +329,7 @@ function moneyRule(field: string, value: number, rule: () => RuleOutcome): RuleO
 }
 
 /**
- * A list of values from one of the lists in `models.ts` (R3, R6): not empty, each value on the list,
+ * A list of values from one of the lists in `models.ts`: not empty, each value on the list,
  * and none twice. The first failure is the field's message.
  */
 function listRule(
@@ -383,7 +383,7 @@ function nameRule(field: string, value: string): RuleOutcome {
   return textRule(field, value, isCleanName, "have no space at either end and no control characters");
 }
 
-/** A SKU: the code pattern, then no warehouse id at its end (R7), so it can't pass for a stock record id. */
+/** A SKU: the code pattern, then no warehouse id at its end, so it can't pass for a stock record id. */
 function skuRule(field: string, value: string): RuleOutcome {
   const codeOutcome = codeRule(field, value);
   if (codeOutcome !== null) {
@@ -442,7 +442,7 @@ export function strictShipmentRules(shipment: Shipment): RuleOutcome[] {
 }
 
 /**
- * A destination's four outcomes. A country not on the list gets its message (R1), and its postal
+ * A destination's four outcomes. A country not on the list gets its message, and its postal
  * code is not checked, since there is no format to check it against.
  */
 function destinationRules(destination: Destination): RuleOutcome[] {
@@ -516,7 +516,7 @@ export function validateCarrierStrict(carrier: Carrier): ValidationResult {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Movements (R13, R14): the briefing gives InventoryMovement no rules, so these are a departure
+// Movements: the briefing gives InventoryMovement no rules, so these are a departure
 // ---------------------------------------------------------------------------------------------------
 
 /**
@@ -550,7 +550,7 @@ function listWithOr(values: readonly string[]): string {
     : `${values.slice(0, -1).join(", ")} or ${values[values.length - 1]}`;
 }
 
-/** The strict rules for the briefing's `InventoryMovement` (R13): seven outcomes, one per field. */
+/** The strict rules for the briefing's `InventoryMovement`: seven outcomes, one per field. */
 export function strictInventoryMovementRules(movement: InventoryMovement): RuleOutcome[] {
   const { id, sku, warehouse, type, quantity, reason, timestamp } = movement;
   return [
@@ -564,7 +564,7 @@ export function strictInventoryMovementRules(movement: InventoryMovement): RuleO
   ];
 }
 
-/** Checks a movement as the briefing's `InventoryMovement` (R13), one message per field. */
+/** Checks a movement as the briefing's `InventoryMovement`, one message per field. */
 export function validateInventoryMovementStrict(movement: InventoryMovement): ValidationResult {
   return toValidationResult(collectErrors(strictInventoryMovementRules(movement)));
 }
@@ -606,7 +606,7 @@ function shipmentIdRule(shipmentId: string | null, type: MovementType): RuleOutc
 }
 
 /**
- * The rules for a stored `MovementRecord` (R14): eight outcomes, one per field. Its stock record id
+ * The rules for a stored `MovementRecord`: eight outcomes, one per field. Its stock record id
  * ends in one of the warehouses given, and its type, direction and shipment id agree with the
  * movement table in `docs/erd.md`. A type not on its list gets its own message, and the direction
  * and shipment id are then not checked against it.
@@ -628,7 +628,7 @@ export function movementRecordRules(
   ];
 }
 
-/** Checks a stored movement against its fields' rules and the ERD's movement table (R14). */
+/** Checks a stored movement against its fields' rules and the ERD's movement table. */
 export function validateMovementRecord(
   record: MovementRecord,
   warehouses: readonly Warehouse[],
@@ -637,7 +637,7 @@ export function validateMovementRecord(
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Untyped input (R4): a shape check first, then the strict rules. Nothing here throws, except the
+// Untyped input: a shape check first, then the strict rules. Nothing here throws, except the
 // assertions, which throw a ValidationError on purpose.
 // ---------------------------------------------------------------------------------------------------
 
@@ -880,7 +880,7 @@ export function validateProductInput(value: unknown): InputValidationResult {
 
 /**
  * Checks anything that should be a `Shipment`: its shape, then the strict shipment rules. Its
- * warnings include `shipmentStatusWarnings` (R9).
+ * warnings include `shipmentStatusWarnings`.
  */
 export function validateShipmentInput(value: unknown): InputValidationResult {
   return validateInput(value, shipmentShape, "shipment", strictShipmentRules, shipmentStatusWarnings);
@@ -954,7 +954,7 @@ export function assertValidInventoryMovement(value: unknown): asserts value is I
 }
 
 // ---------------------------------------------------------------------------------------------------
-// R9: a shipment whose status and carrier disagree
+// A shipment whose status and carrier disagree
 // ---------------------------------------------------------------------------------------------------
 
 /**
@@ -965,7 +965,7 @@ export function assertValidInventoryMovement(value: unknown): asserts value is I
 const statusWithoutCarrier = "Pending" satisfies ShipmentStatus;
 
 /**
- * A warning when the shipment's status and carrier disagree (R9): a "Pending" shipment with a
+ * A warning when the shipment's status and carrier disagree: a "Pending" shipment with a
  * carrier, or any other status with none. `[]` otherwise.
  */
 export function shipmentStatusWarnings(shipment: Shipment): string[] {
@@ -979,7 +979,7 @@ export function shipmentStatusWarnings(shipment: Shipment): string[] {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// R6: cleaning priorities. Like cleanText and cleanSku, a cleaner returns a new value and changes
+// Cleaning priorities. Like cleanText and cleanSku, a cleaner returns a new value and changes
 // nothing it is given; unlike them it says what it changed, since a priority changes a price.
 // ---------------------------------------------------------------------------------------------------
 
@@ -1040,7 +1040,7 @@ export function cleanAcceptsPriority(raw: unknown): Cleaned<ShipmentPriority[]> 
 }
 
 // ---------------------------------------------------------------------------------------------------
-// R10: reading a date. It returns null with the reason, never throws (Q36)
+// Reading a date. It returns null with the reason, never throws
 // ---------------------------------------------------------------------------------------------------
 
 /** A date that was read, or `null` with the reason it couldn't be. */
@@ -1104,7 +1104,7 @@ export function parseDate(raw: unknown, field: string = "date"): ParsedDate {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// R12: lists of records. Each record is checked as untyped input, then the list as a whole: a key
+// Lists of records. Each record is checked as untyped input, then the list as a whole: a key
 // listed twice can't be stored, and one SKU's products must agree on what its item stores once.
 // ---------------------------------------------------------------------------------------------------
 
@@ -1201,7 +1201,7 @@ function productListErrors(products: Product[]): string[] {
 }
 
 /**
- * Checks a list that should hold `Product`s (R12): each one as `validateProductInput` does, messages
+ * Checks a list that should hold `Product`s: each one as `validateProductInput` does, messages
  * prefixed `products[i]: `, then an error for a SKU listed twice in one warehouse and for each detail
  * one SKU's products disagree on. Never throws.
  */
@@ -1209,14 +1209,14 @@ export function validateProductList(value: unknown): InputValidationResult {
   return validateList(value, "products", productShape, validateProductInput, productListErrors);
 }
 
-/** Checks a list that should hold `Shipment`s (R12): each one, then an error for an id listed twice. */
+/** Checks a list that should hold `Shipment`s: each one, then an error for an id listed twice. */
 export function validateShipmentList(value: unknown): InputValidationResult {
   return validateList(value, "shipments", shipmentShape, validateShipmentInput, (shipments: Shipment[]) =>
     repeatedKeys(shipments, ({ id }) => id).map(([id, count]) => `shipment ${id} is listed ${count} times`),
   );
 }
 
-/** Checks a list that should hold `Carrier`s (R12): each one, then an error for an id listed twice. */
+/** Checks a list that should hold `Carrier`s: each one, then an error for an id listed twice. */
 export function validateCarrierList(value: unknown): InputValidationResult {
   return validateList(value, "carriers", carrierShape, validateCarrierInput, (carriers: Carrier[]) =>
     repeatedKeys(carriers, ({ id }) => id).map(([id, count]) => `carrier ${id} is listed ${count} times`),

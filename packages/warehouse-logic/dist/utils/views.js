@@ -1,7 +1,7 @@
 import { isLowStock } from "./collections.js";
 import { indexBy, normalizeSku } from "./search.js";
 // normalizeSku lives in search.ts, beside the searches that compare SKUs; it is passed on from here, the
-// same function, so code that builds keys can import it with them (P1).
+// same function, so code that builds keys can import it with them.
 export { normalizeSku };
 // ---------------------------------------------------------------------------------------------------
 // Keys
@@ -31,7 +31,7 @@ export function parseStockRecordId(stockRecordId, warehouses) {
 // Looking a record up by its key
 // ---------------------------------------------------------------------------------------------------
 // Records by key go through search.ts's indexBy, built once per list: when two records share a key,
-// which the model forbids, the first one listed is kept (P1).
+// which the model forbids, the first one listed is kept.
 const itemKey = (item) => item.sku;
 const warehouseKey = (warehouse) => warehouse.warehouseId;
 const stockRecordKey = (stockRecord) => stockRecord.stockRecordId;
@@ -56,7 +56,7 @@ function copyDate(date) {
 // Product
 // ---------------------------------------------------------------------------------------------------
 /**
- * A product's status in one warehouse, worked out, never stored (I5): "Discontinued" when the item is,
+ * A product's status in one warehouse, worked out, never stored: "Discontinued" when the item is,
  * whatever its stock; else "Out of stock" at 0 units or fewer; else "Low stock" when the stock is at or
  * below its threshold (isLowStock, the briefing's rule); else "Active".
  */

@@ -1,4 +1,4 @@
-// The test page's filter and sort panel (plan WP6). It calls the briefing's own function when one
+// The test page's filter and sort panel. It calls the briefing's own function when one
 // fits the controls, and the toolkit's filterProducts or sortProductsBy when none does, so the page
 // shows the briefing's functions at work. It says which calls it made, as they would be written.
 import type { Product, ProductCategory, WarehouseLocation } from "../types/models.ts";

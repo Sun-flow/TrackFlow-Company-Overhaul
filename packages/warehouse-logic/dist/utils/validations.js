@@ -38,7 +38,7 @@ export function toValidationResult(errors) {
     return { valid: errors.length === 0, errors };
 }
 // ---------------------------------------------------------------------------------------------------
-// The briefing's rules, one outcome per field checked (Q28), in the briefing's order
+// The briefing's rules, one outcome per field checked, in the briefing's order
 // ---------------------------------------------------------------------------------------------------
 const dimensionNames = [
     "lengthCm",
@@ -133,7 +133,7 @@ export function cleanSku(raw) {
 const codePattern = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
 const cleanNamePattern = /^[^\s\p{Cc}]([^\p{Cc}]*[^\s\p{Cc}])?$/u;
 const cityNamePattern = /^\p{L}[\p{L}\p{M} .'-]*\p{L}$/u;
-/** A warehouse id at the end of a value: a hyphen, `WH-`, then one group (Q13: `WH-LA`, `WH-ZGZ`). */
+/** A warehouse id at the end of a value: a hyphen, `WH-`, then one group, as in `WH-LA` and `WH-ZGZ`. */
 const warehouseIdEnding = /-WH-[A-Z0-9]+$/;
 /** Each country's postal code format, with the words its error message uses. */
 const postalCodeFormats = {
@@ -178,11 +178,11 @@ export function isOneOf(value, allowed) {
 export function isWholeNumber(value) {
     return Number.isInteger(value);
 }
-/** An amount with no fraction of a cent (R8): the shared rounder leaves it as it is. 19.99 is; 19.999 isn't. */
+/** An amount with no fraction of a cent: the shared rounder leaves it as it is. 19.99 is; 19.999 isn't. */
 export function isInWholeCents(value) {
     return Number.isFinite(value) && roundToTwoDecimals(value) === value;
 }
-/** The warehouse id a value ends in, such as `-WH-LA`, by the format of Q13; `null` when none. */
+/** The warehouse id a value ends in, such as `-WH-LA`; `null` when none. */
 export function warehouseIdEndingOf(value) {
     return warehouseIdEnding.exec(value)?.[0] ?? null;
 }
@@ -217,16 +217,16 @@ function finiteRule(field, value, rule) {
         ? rule()
         : `${field} must be a finite number (got ${formatValue(value)})`;
 }
-/** A count of units (R5): finite, then whole, then its own rule. */
+/** A count of units: finite, then whole, then its own rule. */
 function countRule(field, value, rule) {
     return finiteRule(field, value, () => isWholeNumber(value) ? rule() : mustBe(field, "a whole number", value));
 }
-/** An amount of money (R8): finite, then whole cents, then its own rule. */
+/** An amount of money: finite, then whole cents, then its own rule. */
 function moneyRule(field, value, rule) {
     return finiteRule(field, value, () => isInWholeCents(value) ? rule() : mustBe(field, "in whole cents", value));
 }
 /**
- * A list of values from one of the lists in `models.ts` (R3, R6): not empty, each value on the list,
+ * A list of values from one of the lists in `models.ts`: not empty, each value on the list,
  * and none twice. The first failure is the field's message.
  */
 function listRule(field, values, allowed, emptyMessage) {
@@ -261,7 +261,7 @@ function codeRule(field, value) {
 function nameRule(field, value) {
     return textRule(field, value, isCleanName, "have no space at either end and no control characters");
 }
-/** A SKU: the code pattern, then no warehouse id at its end (R7), so it can't pass for a stock record id. */
+/** A SKU: the code pattern, then no warehouse id at its end, so it can't pass for a stock record id. */
 function skuRule(field, value) {
     const codeOutcome = codeRule(field, value);
     if (codeOutcome !== null) {
@@ -311,7 +311,7 @@ export function strictShipmentRules(shipment) {
     ];
 }
 /**
- * A destination's four outcomes. A country not on the list gets its message (R1), and its postal
+ * A destination's four outcomes. A country not on the list gets its message, and its postal
  * code is not checked, since there is no format to check it against.
  */
 function destinationRules(destination) {
@@ -357,7 +357,7 @@ export function validateCarrierStrict(carrier) {
     return toValidationResult(collectErrors(strictCarrierRules(carrier)));
 }
 // ---------------------------------------------------------------------------------------------------
-// Movements (R13, R14): the briefing gives InventoryMovement no rules, so these are a departure
+// Movements: the briefing gives InventoryMovement no rules, so these are a departure
 // ---------------------------------------------------------------------------------------------------
 /**
  * The directions each movement type may take: the movement table in `docs/erd.md`. An Inbound is
@@ -385,7 +385,7 @@ function listWithOr(values) {
         ? values.join("")
         : `${values.slice(0, -1).join(", ")} or ${values[values.length - 1]}`;
 }
-/** The strict rules for the briefing's `InventoryMovement` (R13): seven outcomes, one per field. */
+/** The strict rules for the briefing's `InventoryMovement`: seven outcomes, one per field. */
 export function strictInventoryMovementRules(movement) {
     const { id, sku, warehouse, type, quantity, reason, timestamp } = movement;
     return [
@@ -398,7 +398,7 @@ export function strictInventoryMovementRules(movement) {
         dateRule("timestamp", timestamp),
     ];
 }
-/** Checks a movement as the briefing's `InventoryMovement` (R13), one message per field. */
+/** Checks a movement as the briefing's `InventoryMovement`, one message per field. */
 export function validateInventoryMovementStrict(movement) {
     return toValidationResult(collectErrors(strictInventoryMovementRules(movement)));
 }
@@ -427,7 +427,7 @@ function shipmentIdRule(shipmentId, type) {
         : codeRule("shipmentId", shipmentId);
 }
 /**
- * The rules for a stored `MovementRecord` (R14): eight outcomes, one per field. Its stock record id
+ * The rules for a stored `MovementRecord`: eight outcomes, one per field. Its stock record id
  * ends in one of the warehouses given, and its type, direction and shipment id agree with the
  * movement table in `docs/erd.md`. A type not on its list gets its own message, and the direction
  * and shipment id are then not checked against it.
@@ -445,7 +445,7 @@ export function movementRecordRules(record, warehouses) {
         dateRule("timestamp", timestamp),
     ];
 }
-/** Checks a stored movement against its fields' rules and the ERD's movement table (R14). */
+/** Checks a stored movement against its fields' rules and the ERD's movement table. */
 export function validateMovementRecord(record, warehouses) {
     return toValidationResult(collectErrors(movementRecordRules(record, warehouses)));
 }
@@ -639,7 +639,7 @@ export function validateProductInput(value) {
 }
 /**
  * Checks anything that should be a `Shipment`: its shape, then the strict shipment rules. Its
- * warnings include `shipmentStatusWarnings` (R9).
+ * warnings include `shipmentStatusWarnings`.
  */
 export function validateShipmentInput(value) {
     return validateInput(value, shipmentShape, "shipment", strictShipmentRules, shipmentStatusWarnings);
@@ -699,7 +699,7 @@ export function assertValidInventoryMovement(value) {
     throwWhenInvalid("movement", validateInventoryMovementInput(value));
 }
 // ---------------------------------------------------------------------------------------------------
-// R9: a shipment whose status and carrier disagree
+// A shipment whose status and carrier disagree
 // ---------------------------------------------------------------------------------------------------
 /**
  * The one status a shipment has before it gets a carrier (mae, 2026-11-19, docs/decisions.md,
@@ -708,7 +708,7 @@ export function assertValidInventoryMovement(value) {
  */
 const statusWithoutCarrier = "Pending";
 /**
- * A warning when the shipment's status and carrier disagree (R9): a "Pending" shipment with a
+ * A warning when the shipment's status and carrier disagree: a "Pending" shipment with a
  * carrier, or any other status with none. `[]` otherwise.
  */
 export function shipmentStatusWarnings(shipment) {
@@ -820,7 +820,7 @@ export function parseDate(raw, field = "date") {
         : unreadDate(`${field} is not a real calendar date (got ${shown})`);
 }
 // ---------------------------------------------------------------------------------------------------
-// R12: lists of records. Each record is checked as untyped input, then the list as a whole: a key
+// Lists of records. Each record is checked as untyped input, then the list as a whole: a key
 // listed twice can't be stored, and one SKU's products must agree on what its item stores once.
 // ---------------------------------------------------------------------------------------------------
 /** Each key that appears more than once, with how many times, in the order first seen. */
@@ -898,18 +898,18 @@ function productListErrors(products) {
     return [...repeats, ...disagreements];
 }
 /**
- * Checks a list that should hold `Product`s (R12): each one as `validateProductInput` does, messages
+ * Checks a list that should hold `Product`s: each one as `validateProductInput` does, messages
  * prefixed `products[i]: `, then an error for a SKU listed twice in one warehouse and for each detail
  * one SKU's products disagree on. Never throws.
  */
 export function validateProductList(value) {
     return validateList(value, "products", productShape, validateProductInput, productListErrors);
 }
-/** Checks a list that should hold `Shipment`s (R12): each one, then an error for an id listed twice. */
+/** Checks a list that should hold `Shipment`s: each one, then an error for an id listed twice. */
 export function validateShipmentList(value) {
     return validateList(value, "shipments", shipmentShape, validateShipmentInput, (shipments) => repeatedKeys(shipments, ({ id }) => id).map(([id, count]) => `shipment ${id} is listed ${count} times`));
 }
-/** Checks a list that should hold `Carrier`s (R12): each one, then an error for an id listed twice. */
+/** Checks a list that should hold `Carrier`s: each one, then an error for an id listed twice. */
 export function validateCarrierList(value) {
     return validateList(value, "carriers", carrierShape, validateCarrierInput, (carriers) => repeatedKeys(carriers, ({ id }) => id).map(([id, count]) => `carrier ${id} is listed ${count} times`));
 }

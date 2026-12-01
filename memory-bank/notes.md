@@ -52,25 +52,18 @@ goes in `memory-bank/website.md`.
 - A fresh cloud clone doesn't record the remote's default branch, and the check doesn't guess
   `production`: without it the check can't tell what is merged or in flight.
   `scripts/wire-cloud-hooks.py` records it before Claude starts. (2026-11-19)
-- The check's "Merged with no log entry" warning lists pull requests #2 to #24 and #32. Nothing is
-  missing: #2 to #24 were logged while the log was one file, and those entries left in the Milestone 2
-  reconcile (git keeps them); #32's entry was added later, and the check only sees an entry added by
-  the merge itself. The warning looks back 50 merges. (2026-11-18)
+- The check's "Merged with no log entry" warning for pull requests #2 to #24 and #32 is expected:
+  their entries were logged before the log's current form or added after the merge. (2026-11-18)
 - The cloud proxy refuses schema.org, validator.schema.org, pagespeed.web.dev and the live site on
   github.io. To check JSON-LD, fetch the vocabulary from raw.githubusercontent.com/schemaorg/schemaorg.
   A session's web fetch tool can still read the live site's text. For a PageSpeed report, ask mae for a
   screenshot. (2026-11-13)
-- GitHub Pages caches the live site for ten minutes, so a fresh deploy can look unchanged at first.
-  (2026-10-27)
 - The browser check in a cloud session needs the preinstalled Chromium:
   `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium python3 scripts/site-check.py`. Without the
   variable, Playwright looks for a newer browser build than the session has. (2026-11-13)
 - A project thread starts Claude in the folder above the clone, so the repo's `.claude/settings.json`
   is never read there; `scripts/wire-cloud-hooks.py` gives that folder a copy. The kit's bash guard also
   refuses any shell command that names the kit's state folder, even a listing. (2026-11-13)
-- Lighthouse in a cloud session: serve the site, then run
-  `CHROME_PATH=/opt/pw-browsers/chromium npx --yes lighthouse@12 http://localhost:3000/ --chrome-flags="--headless=new --no-sandbox"`
-  (add `--preset=desktop` for desktop). (2026-11-13)
 
 ## Conventions
 
@@ -88,6 +81,8 @@ Things not to copy, and names that no longer mean what they say.
 - `.claude/rules/testing.md`, `docs/testing/KIT-GUIDE.md` and `.github/workflows/testing-kit.yml`
   carry hand edits (`docs/decisions.md`). The kit's installer keeps them and writes its own version
   beside each as `.kit-new`. (2026-11-19)
+- Test comments still name the three decided reviews at their old path, `packages/warehouse-logic/docs/`;
+  they moved to `docs/milestones/milestone-2/reviews/` on 2026-12-01. (2026-12-01)
 - `docs/milestones/milestone-1/plan.md` is a record of a finished milestone. Its memory-bank steps
   describe a layout that is gone, so don't copy them into a new plan. (2026-11-13)
 
