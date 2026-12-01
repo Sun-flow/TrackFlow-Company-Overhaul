@@ -1,33 +1,80 @@
-/* The test page's stylesheet (plan WP6, Q18). `pnpm build` compiles it to dist/styles.css, which is
-   committed so the page works in a fresh clone. Only the page's own files are scanned for classes: not
-   the docs, whose words would otherwise compile into classes, and not dist/, the build's own output. */
+/* The test page's stylesheet. `pnpm build` compiles it to dist/styles.css, which is committed so the
+   page works in a fresh clone. Only the page's own files are scanned for classes: not the docs, whose
+   words would otherwise compile into classes, and not dist/, the build's own output. */
 @import "tailwindcss" source(none);
 @source "../index.html";
 @source "./*.ts";
 
 /* Shared looks, written once so the page's markup stays readable. */
 @layer components {
-  .panel {
-    @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6;
+  .card {
+    @apply grid min-w-0 gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5;
   }
-  .panel-heading {
-    @apply text-xl font-bold text-slate-900;
+  .section-heading {
+    @apply text-2xl font-extrabold tracking-tight text-slate-900;
+  }
+  .section-intro {
+    @apply mt-1 max-w-3xl text-slate-700;
   }
   .field-label {
-    @apply block text-sm font-semibold text-slate-900;
+    @apply grid min-w-0 gap-1 text-xs font-semibold text-slate-700;
   }
   .field {
-    @apply mt-1 block w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-slate-900
-      focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700;
+    @apply block w-full min-w-0 rounded-md border border-slate-400 bg-white px-2.5 py-1.5 text-sm font-normal
+      text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700;
   }
   .button {
-    @apply inline-flex items-center justify-center rounded-md bg-teal-700 px-4 py-2 font-semibold whitespace-nowrap
+    @apply inline-flex items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-bold whitespace-nowrap
       text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2
-      focus-visible:outline-teal-700 disabled:cursor-wait disabled:opacity-70 motion-safe:transition-colors
-      motion-reduce:transition-none;
+      focus-visible:outline-teal-700 disabled:cursor-wait disabled:opacity-70;
   }
-  .page-link {
-    @apply font-medium text-teal-800 underline underline-offset-2 hover:text-teal-950
-      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700;
+  .button-quiet {
+    @apply inline-flex items-center rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-sm font-semibold
+      text-slate-900 hover:border-teal-700 hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2
+      focus-visible:outline-teal-700;
+  }
+  .pill {
+    @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap;
+  }
+  .pill-good {
+    @apply bg-emerald-100 text-emerald-900;
+  }
+  .pill-warn {
+    @apply bg-amber-100 text-amber-900;
+  }
+  .pill-bad {
+    @apply bg-rose-100 text-rose-900;
+  }
+  .pill-muted {
+    @apply bg-slate-200 text-slate-800;
+  }
+  .calls {
+    @apply flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-slate-700;
+  }
+  .call {
+    @apply rounded border border-slate-200 bg-slate-100 px-1.5 py-px font-mono text-slate-800 wrap-anywhere;
+  }
+  .small {
+    @apply text-sm text-slate-700;
+  }
+  .tile {
+    @apply grid min-w-0 content-start gap-1 rounded-xl border border-slate-200 bg-white p-4 shadow-sm;
+  }
+  .tile-label {
+    @apply text-xs font-bold text-slate-700;
+  }
+  .tile-value {
+    @apply text-2xl font-extrabold tracking-tight tabular-nums wrap-anywhere;
+  }
+  .section-link {
+    @apply block border-b-2 border-transparent px-3 py-3 text-sm font-semibold whitespace-nowrap text-slate-700
+      hover:text-slate-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-700
+      aria-[current=true]:border-teal-700 aria-[current=true]:text-teal-800;
+  }
+  .tile .call {
+    @apply text-[0.6875rem];
+  }
+  .block-title {
+    @apply text-base font-bold text-slate-900;
   }
 }
