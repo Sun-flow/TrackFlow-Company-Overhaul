@@ -14,13 +14,14 @@ TrackFlow's teams and client brands need, starting with the public website. It i
 ## Map
 
 - `CONTEXT.md` is the company: its departments, people, problems and what each team needs.
-- `docs/milestones/` has one folder per milestone with its briefs as received, its plan and its
-  definition of done; `docs/milestones/README.md` describes the layout.
+- `docs/milestones/` has one folder per milestone with its briefs as received, its plan, its
+  definition of done and any decided reviews; `docs/milestones/README.md` describes the layout.
 - `docs/decisions.md` records each decision and its reason; `docs/open-questions.md` holds the questions
   waiting for mae; `docs/FUTURE_WORK.md` parks ideas for later milestones.
-- `packages/warehouse-logic/` is Milestone 2's logic layer, in TypeScript, with a demo and a Tailwind
-  test page whose compiled `packages/warehouse-logic/dist/` is committed. Its README has the file map,
-  the rules for code in it and the API reference; `packages/warehouse-logic/docs/erd.md` is the agreed data model.
+- `packages/warehouse-logic/` is Milestone 2's logic layer, in TypeScript, imported through
+  `packages/warehouse-logic/src/index.ts`, with a demo and a one-page Tailwind test page whose compiled
+  `packages/warehouse-logic/dist/` is committed. Its README has a quick start, the file map, the rules
+  for code in it and the one API reference; `packages/warehouse-logic/docs/erd.md` is the agreed data model.
 - `uis/website/` is the public website from Milestone 1: static HTML pages, Tailwind CSS 4 compiled into
   the committed `uis/website/dist/styles.css`, plain JavaScript, and tests in `uis/website/tests/`.
   `uis/website/README.md` describes its files.
