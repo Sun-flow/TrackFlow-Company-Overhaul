@@ -1,7 +1,7 @@
 # Mutation check on cost, scoring and validations
 
 > **Date**: 2026-11-20, Milestone 2's integration and QA (plan WP9, extra X4).
-> **Result**: 94.87%, against a target of 70% or more. No mutant showed a defect; 40 show behaviour no test pins yet.
+> **Result**: 94.87%, against a target of 70% or more. No mutant showed a defect; 40 showed behaviour no test pinned, and a follow-up on 2026-12-01 pinned it.
 
 Mutation testing changes the code in small ways, one at a time, and runs the tests against each change (a "mutant"). A mutant that makes some test fail is killed. One that every test lets through has survived: either the change makes no difference anyone could see, or the tests don't pin that behaviour. The score is the share killed.
 
@@ -67,6 +67,18 @@ The code is right in each case below; a test that checks it would kill the mutan
 | Carrier priorities | `validations.ts:1035` (2) | The warning when a priority is listed three times or more. |
 | Dates | `validations.ts:1051` (2), `:1093`, `:1094`, `:1095`, `:1097`, `:1098`, `:1099` (8) | Text before or after an ISO date (`"x2024-03-15"`, `"2024-03-15x"`, both rejected today), and the edges of each range: January, December, the 1st, 23:59:59. |
 | Lists of products | `validations.ts:1149`, `:1150`, `:1156` (2 each), `:1172`, `:1189` (2) (9) | Two warehouses' records of a SKU that disagree on category, weight or fragility, a discontinued record paired with an active one, and a key listed twice whose copies differ. |
+
+## Follow-up, 2026-12-01
+
+`tests/edge-cases.test.ts` pins the behaviour in the table above, with expected values from `validation-rules.md`, `transformations.md` and hand calculations. A second run, limited to the lines the 40 sit on and done the same way (Stryker 9, with TypeScript installed beside it and the run's temporary folder one level deeper, so the briefing link resolves), killed 325 of 340 mutants. Every one of the 40 is now killed except four that turned out to change nothing anyone could see:
+
+| Where | Mutant | Why it changes nothing |
+|---|---|---|
+| `numbers.ts:29` | `>=` becomes `>` | At exactly 10 trillion the rounder gives 10 trillion back either way. |
+| `validations.ts:549` | `join("")` joins with other text | It only ever joins one value or none. |
+| `validations.ts:817` (2) | The list check runs for any field holding a list | A list only gets there in a field that wants a list: any other kind was refused just before. |
+
+The other 11 survivors of that run are the two at `numbers.ts:32` among the 10 above and the 9 in `parseDate`, unchanged.
 
 ## What this shows
 
