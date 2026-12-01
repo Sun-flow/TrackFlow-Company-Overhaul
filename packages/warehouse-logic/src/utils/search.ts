@@ -142,7 +142,7 @@ export function binarySearchProductByWeight(
 
 
 // ---------------------------------------------------------------------------------------------------
-// Beyond the briefing (WP8b, docs/tracked-improvements.md)
+// Beyond the briefing (WP8b, docs/milestones/milestone-2/reviews/tracked-improvements.md)
 // ---------------------------------------------------------------------------------------------------
 
 /**

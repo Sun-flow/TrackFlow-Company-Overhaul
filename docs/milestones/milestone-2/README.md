@@ -13,5 +13,6 @@ Source briefings and guidelines for Milestone 2, kept as received.
 | [`guidelines.md`](./guidelines.md) | mae's guidelines and code quality rules for the milestone, to be expanded as the work goes |
 | [`plan.md`](./plan.md) | How the milestone gets built: decisions for mae, work packages, order and progress |
 | [`definition-of-done.md`](./definition-of-done.md) | Every checklist above merged into one list, with a rating and evidence per item |
+| [`reviews/`](./reviews/) | The three reviews mae decided during the milestone (carrier selection, validation, tracked improvements), kept as the record of each choice |
 
 The email refers to the company briefing as `BRIEFING.md`; that is `trackflow-BRIEFING.en.md` here.

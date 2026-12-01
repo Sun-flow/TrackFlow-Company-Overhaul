@@ -1,5 +1,7 @@
 # Tracked improvements: I2, I3 and I5, with WP2's P1 and P2
 
+> **Moved**: a decided review, kept as the record of how mae chose. It moved here from `packages/warehouse-logic/docs/` on 2026-12-01. Paths in it such as `src/`, `tests/`, `erd.md` and `docs/transformations.md` are in `packages/warehouse-logic/`; `docs/decisions.md`, `docs/open-questions.md` and `CONTEXT.md` are at the repository's root.
+
 > **Status**: analysis for mae, 2026-11-19, answered by mae the same day ("mae's answers", below;
 > `docs/decisions.md`, "WP8b's tracked improvements decided"). P2, I3 and P1 are built (PR #44,
 > `tests/search-improved.test.ts`); I5 in its own pull request (`tests/views-status.test.ts`). Plan WP8b

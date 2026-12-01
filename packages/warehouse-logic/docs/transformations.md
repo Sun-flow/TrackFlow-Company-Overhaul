@@ -247,7 +247,7 @@ With the six mock movements in `tests/fixtures/movements.ts`, the sample stock r
 
 ## Must-have carrier selection (plan WP7)
 
-A departure from the briefing, built beside it (`docs/decisions.md`, "Carrier selection departure: five must-haves in front of the briefing's selection"; the analysis is `docs/carrier-selection-review.md`). The briefing's `selectBestCarrier` turns yes-or-no facts into points, so a carrier that cannot do the job can still win (its known failure, above). These four functions leave such carriers out first. The briefing's functions are unchanged, and `selectBestEligibleCarrier` calls the briefing's `selectBestCarrier` as it is on the carriers that remain.
+A departure from the briefing, built beside it (`docs/decisions.md`, "Carrier selection departure: five must-haves in front of the briefing's selection"; the analysis is `docs/milestones/milestone-2/reviews/carrier-selection-review.md`). The briefing's `selectBestCarrier` turns yes-or-no facts into points, so a carrier that cannot do the job can still win (its known failure, above). These four functions leave such carriers out first. The briefing's functions are unchanged, and `selectBestEligibleCarrier` calls the briefing's `selectBestCarrier` as it is on the carriers that remain.
 
 ### The five must-haves
 
@@ -279,7 +279,7 @@ Reliability is not a must-have: `onTimeRate` never makes a carrier ineligible (C
 
 ### Worked examples
 
-The carriers, products and the sample shipment are the briefing's, and the warehouses are the samples (`WH-LA` in the United States, `WH-ZGZ` in Spain). The other shipments are MOCK. Rows 11 and 12 are the sample shipment with its priority changed and a MOCK id; the rest go to "Mock City", and their quantities and distances are invented for the example. Each cost and score is worked by hand in `docs/carrier-selection-review.md` or in the notes under the tables.
+The carriers, products and the sample shipment are the briefing's, and the warehouses are the samples (`WH-LA` in the United States, `WH-ZGZ` in Spain). The other shipments are MOCK. Rows 11 and 12 are the sample shipment with its priority changed and a MOCK id; the rest go to "Mock City", and their quantities and distances are invented for the example. Each cost and score is worked by hand in `docs/milestones/milestone-2/reviews/carrier-selection-review.md` or in the notes under the tables.
 
 | # | Shipment | Carriers | Eligible | `selectBestCarrier` (the briefing's) | `selectBestEligibleCarrier` |
 |---|---|---|---|---|---|

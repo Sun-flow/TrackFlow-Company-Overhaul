@@ -88,7 +88,7 @@ const [, laptopInZaragoza] = sampleStockRecords;
 if (laptopItem !== undefined && laptopInZaragoza !== undefined) {
   // MOCK: the laptop in Los Angeles is made up for the demo; the briefing stocks it in Zaragoza only.
   const mockLaptopInLosAngeles = { ...laptopInZaragoza, stockRecordId: "LAPTOP-DELL-15-WH-LA", warehouseId: "WH-LA", stockQuantity: 40 };
-  console.log("Each warehouse's status is worked out from its own stock (I5, docs/tracked-improvements.md):");
+  console.log("Each warehouse's status is worked out from its own stock (I5, docs/milestones/milestone-2/reviews/tracked-improvements.md):");
   result("productStatusOf(laptop, Zaragoza, 8 of 10)", productStatusOf(laptopItem, laptopInZaragoza));
   result("productStatusOf(laptop, Los Angeles (MOCK), 40 of 10)", productStatusOf(laptopItem, mockLaptopInLosAngeles));
   result("productStatusOf(laptop marked discontinued, Zaragoza)", productStatusOf({ ...laptopItem, isDiscontinued: true }, laptopInZaragoza));
@@ -125,7 +125,7 @@ const byWeight = [...sampleProducts].sort((first, second) => first.weightKg - se
 console.log(`Products sorted by weight: ${byWeight.map((product) => `${product.sku} ${product.weightKg} kg`).join(", ")}`);
 result("binarySearchProductByWeight(sorted, 2.3)", binarySearchProductByWeight(byWeight, 2.3));
 result("binarySearchProductByWeight(sorted, 1)", binarySearchProductByWeight(byWeight, 1));
-console.log("Beyond the briefing (docs/tracked-improvements.md):");
+console.log("Beyond the briefing (docs/milestones/milestone-2/reviews/tracked-improvements.md):");
 result("isSortedBy(products, weight), in the briefing's order", isSortedBy(sampleProducts, (product) => product.weightKg));
 result("isSortedBy(sorted, weight)", isSortedBy(byWeight, (product) => product.weightKg));
 result(

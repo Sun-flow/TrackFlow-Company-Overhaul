@@ -151,13 +151,13 @@ Rules for the Phase 4 packages:
 
 ### WP7 Carrier selection review and departure
 
-- **Files**: `packages/warehouse-logic/docs/carrier-selection-review.md`, then `src/utils/transformations.ts` and a new test file. Risk tier medium, like WP4 (D9).
+- **Files**: `docs/milestones/milestone-2/reviews/carrier-selection-review.md`, then `src/utils/transformations.ts` and a new test file. Risk tier medium, like WP4 (D9).
 - **Scope**: first the analysis. It covers the D4 case, then other ways the briefing's scoring can pick a wrong carrier or reject a right one, each with a worked example, some similar and some different. For instance, a carrier that doesn't accept the shipment's priority can still pass the cut-off; the origin warehouse's country is never checked; weight is counted for the whole order, against a per-package limit; and two missed must-haves can still add up to more than 50. mae discusses it. Then comes the departure mae approved (D4: country and weight as must-haves), plus any other changes from the discussion, as functions beside the briefing's.
 - **Done when**: mae has agreed to the analysis, and the tests show the briefing's result and the improved result side by side.
 
 ### WP8 Validation improvements
 
-- **Files**: `packages/warehouse-logic/docs/validation-review.md`, then `src/utils/validations.ts` and a new test file.
+- **Files**: `docs/milestones/milestone-2/reviews/validation-review.md`, then `src/utils/validations.ts` and a new test file.
 - **Scope**: proposed improvements to the 14 rules, each backed by research or experience, with a before/after example for each. These include the Tech Lead's examples (required fields not empty, `createdAt` a real date), literal values on their lists for data that arrives untyped, whole-number quantities, a status that agrees with stock (a product marked "Active" with no units, or "Out of stock" with some), `Shipment.origin` matching the product's warehouse, records of one SKU agreeing on everything but stock (Q11, Q12), no SKU that itself ends in a warehouse id such as `-WH-ZGZ` (Q13), movements matching `erd.md`'s movement table (an Inbound In, an Outbound Out, a `shipmentId` only on an Outbound and naming a shipment from the same stock record), every shipment that has left having one Outbound (Q19), and rules for `InventoryMovement`, which has none yet. mae picks which ones go in, and only those are built.
 - **Done when**: mae has picked, and the picked rules are built and tested.
 
@@ -165,7 +165,7 @@ Rules for the Phase 4 packages:
 
 mae asked for these to be tracked when answering the open questions (2026-11-17). I1 (carriers by id) and I4 (single ids) became the stored model instead (`docs/decisions.md`, "Milestone 2 stores single-id records, with the brief's interfaces as views"). Each one goes the same way as WP7 and WP8: the briefing's behaviour is built first, then a short write-up with a before and after example goes to mae, and only an approved change is built, beside the briefing's version.
 
-- **Files**: `packages/warehouse-logic/docs/tracked-improvements.md`, then `src/utils/search.ts` for I2 and I3, and for I5 `erd.md`, the stored records, `src/utils/views.ts` and the samples; new test files.
+- **Files**: `docs/milestones/milestone-2/reviews/tracked-improvements.md`, then `src/utils/search.ts` for I2 and I3, and for I5 `erd.md`, the stored records, `src/utils/views.ts` and the samples; new test files.
 - **Done when**: mae has read the write-up, and what mae approved is built and tested. I5 changes the stored records, so it merges last of the Phase 4 packages.
 
 | # | Improvement | From | Changes |

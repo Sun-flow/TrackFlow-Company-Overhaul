@@ -15,7 +15,7 @@ Data is stored as records with one key each: `Item`, `Warehouse`, `StockRecord`,
 | `src/types/models.ts` | Every type: the briefing's interfaces and literal types, field for field, and the stored records of `docs/erd.md`. Each literal type's values are written once, as a list such as `productCategories`, and the type is derived from the list; code that needs every value reads the list. Import types and these lists only from here. |
 | `src/utils/views.ts` | Builds the briefing's interfaces from stored records, and builds and splits stock record ids. |
 | `src/utils/collections.ts` | Filtering, sorting and grouping. `docs/collections.md` has worked examples. |
-| `src/utils/search.ts` | Searches. `docs/search-research.md` compares the methods and says which to use when; `docs/tracked-improvements.md` gives the reasons for what was added beyond the briefing. |
+| `src/utils/search.ts` | Searches. `docs/search-research.md` compares the methods and says which to use when; `docs/milestones/milestone-2/reviews/tracked-improvements.md` gives the reasons for what was added beyond the briefing. |
 | `src/utils/transformations.ts` | Shipping cost, carrier scoring, rounding and the reports. `docs/transformations.md` works every figure out by hand. |
 | `src/utils/validations.ts` | The briefing's validators and the strict ones beside them. `docs/validation-rules.md` tables every rule and its message. |
 | `src/utils/numbers.ts` | `roundToTwoDecimals` and `removeFloatingPointNoise`, shared by the transformations and the validations; `transformations.ts` re-exports both, so import them from either. |
@@ -138,7 +138,7 @@ Worked examples: `docs/collections.md`. Every sort is stable: entries that tie k
 
 ### Search: `src/utils/search.ts`
 
-Which method to use when, with a timing run: `docs/search-research.md`. What was added beyond the briefing, and why: `docs/tracked-improvements.md` (WP8b).
+Which method to use when, with a timing run: `docs/search-research.md`. What was added beyond the briefing, and why: `docs/milestones/milestone-2/reviews/tracked-improvements.md` (WP8b).
 
 | Export | Returns | Empty |
 |---|---|---|
@@ -171,7 +171,7 @@ Every figure worked out by hand: `docs/transformations.md`. The briefing's funct
 | `evaluateCarrierForShipment(carrier: Carrier, shipment: Shipment, product: Product): CarrierEvaluation` | `{ carrier, score, cost }` for one carrier. | — |
 | `evaluateCarriersForShipment(carriers: Carrier[], shipment: Shipment, product: Product): CarrierEvaluation[]` | The same for each carrier, in their order. | `[]` |
 | `findCheapestCarrierForShipment(carriers: Carrier[], shipment: Shipment, product: Product): CarrierEvaluation \| null` | The cheapest carrier whatever its score; the first listed on a tie. The sample shipment: UPS, 30.89. | `null` |
-| `selectBestEligibleCarrier(carriers: Carrier[], shipment: Shipment, product: Product, warehouses: Warehouse[]): { carrier: Carrier; score: number; cost: number } \| null` | A departure beside the briefing's (plan WP7, `docs/carrier-selection-review.md`): `selectBestCarrier` run only on the carriers `filterEligibleCarriers` keeps, so the cheapest carrier that can do the job. The sample shipment goes to SEUR, score 97.6, cost 46.22. It names the winner and not why the others were left out. | `null`, also when no carrier is eligible |
+| `selectBestEligibleCarrier(carriers: Carrier[], shipment: Shipment, product: Product, warehouses: Warehouse[]): { carrier: Carrier; score: number; cost: number } \| null` | A departure beside the briefing's (plan WP7, `docs/milestones/milestone-2/reviews/carrier-selection-review.md`): `selectBestCarrier` run only on the carriers `filterEligibleCarriers` keeps, so the cheapest carrier that can do the job. The sample shipment goes to SEUR, score 97.6, cost 46.22. It names the winner and not why the others were left out. | `null`, also when no carrier is eligible |
 | `filterEligibleCarriers(carriers: Carrier[], shipment: Shipment, product: Product, warehouses: Warehouse[]): Carrier[]` | The carriers `isCarrierEligibleForShipment` passes, in their order. The sample shipment: SEUR and DHL Express. | `[]` |
 | `isCarrierEligibleForShipment(carrier: Carrier, shipment: Shipment, product: Product, warehouses: Warehouse[]): boolean` | Whether the carrier meets all five must-haves: it operates in the origin's country and the destination's, can carry the whole shipment's weight, accepts the priority and handles fragile goods when the product is fragile. Reliability never rules a carrier out. `false` for every carrier when the origin's country is not found (Q35). | `false` for no warehouses |
 | `findShipmentOriginCountry(shipment: Shipment, warehouses: Warehouse[]): Country \| null` | The country of the first warehouse whose `name` is `shipment.origin`. The sample shipment: Spain. | `null`, also when no warehouse has that name |

@@ -9,7 +9,7 @@
 // validators beside the brief's"): the same rules plus finite numbers and a pattern for each text
 // field, one message per field. The brief's validators are unchanged by them.
 //
-// Last, the improvements mae approved on 2026-11-19 from WP8's review (docs/validation-review.md,
+// Last, the improvements mae approved on 2026-11-19 from WP8's review (docs/milestones/milestone-2/reviews/validation-review.md,
 // "mae's answers"): whole units, no SKU ending in a warehouse id, a country on its list, rules for
 // movements and stored movements, and input validators for untyped data that never throw.
 import type {

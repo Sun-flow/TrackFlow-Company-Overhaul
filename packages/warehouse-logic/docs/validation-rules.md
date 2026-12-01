@@ -102,7 +102,7 @@ The validators never change a value. Data from outside, such as a form or a file
 
 ## WP8's improvements
 
-mae approved these from `docs/validation-review.md` on 2026-11-19: R1, R2, R4, R5, R7, R13 and R14 first (`docs/decisions.md`, "WP8's first validation improvements"), then R3, R6, R8, R9's no-carrier flag, R10's `parseDate` and R12 ("WP8's second validation improvements"). The briefing's validators are unchanged. Tests: `tests/validations-improved.test.ts`.
+mae approved these from `docs/milestones/milestone-2/reviews/validation-review.md` on 2026-11-19: R1, R2, R4, R5, R7, R13 and R14 first (`docs/decisions.md`, "WP8's first validation improvements"), then R3, R6, R8, R9's no-carrier flag, R10's `parseDate` and R12 ("WP8's second validation improvements"). The briefing's validators are unchanged. Tests: `tests/validations-improved.test.ts`.
 
 ### In the strict validators
 
